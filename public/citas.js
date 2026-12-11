@@ -1,5 +1,6 @@
+import { registeredName } from './lugares.js';
+
 const byId = id => document.getElementById(id);
-const dateFormat = new Intl.DateTimeFormat('es-CO', {dateStyle: 'long', timeZone: 'UTC'});
 const distanceFormat = new Intl.NumberFormat('es-CO', {maximumFractionDigits: 1});
 let locating;
 
@@ -15,11 +16,6 @@ export function currentPosition() {
     );
   }).finally(() => {locating = undefined});
   return locating;
-}
-
-export function formatDay(day) {
-  const date = new Date(day + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) ? dateFormat.format(date) : day;
 }
 
 export async function showDrivingDistance(plan, output, signal) {
@@ -60,32 +56,14 @@ export async function showDrivingDistance(plan, output, signal) {
   }
 }
 
-const photoCache = new Map();
-const words = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  .match(/[a-z0-9]+/g)?.filter(word => !['de', 'del', 'el', 'la', 'las', 'los', 'en'].includes(word)) || [];
-
-async function findPhoto(place, signal) {
-  const name = place.split(/,|\s+en\s+/i)[0].trim();
-  const terms = words(name);
-  // Street addresses are unsuitable for an encyclopedia photo search.
-  if (terms.length < 2 || /\d/.test(name)) return null;
-  if (photoCache.has(name)) return photoCache.get(name);
-  const params = new URLSearchParams({
-    action: 'query', generator: 'search', gsrsearch: name, gsrnamespace: '0',
-    gsrlimit: '6', prop: 'pageimages|info', inprop: 'url', pithumbsize: '800',
-    pilicense: 'free', format: 'json', formatversion: '2', origin: '*',
-  });
-  const response = await fetch('https://es.wikipedia.org/w/api.php?' + params, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
-    credentials: 'omit', referrerPolicy: 'no-referrer',
-  });
-  if (!response.ok) throw new Error();
-  const data = await response.json();
-  const pages = (data.query?.pages || []).sort((a, b) => a.index - b.index);
-  const match = pages.find(page => page.thumbnail && page.fullurl
-    && terms.every(term => words(page.title).includes(term)));
-  photoCache.set(name, match || null);
-  return match;
+export function proximity(plan, position) {
+  if (!position || !Number.isFinite(plan.lat) || !Number.isFinite(plan.lon)) return Infinity;
+  const rad = Math.PI / 180;
+  const lat = plan.lat * rad;
+  const here = position.latitude * rad;
+  const lonDelta = (plan.lon - position.longitude) * rad;
+  const h = Math.sin((lat - here) / 2) ** 2 + Math.cos(lat) * Math.cos(here) * Math.sin(lonDelta / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 export function createAgenda(onOpenPlan) {
@@ -93,70 +71,68 @@ export function createAgenda(onOpenPlan) {
   const controls = byId('dateControls');
   const prev = byId('datePrev');
   const next = byId('dateNext');
-  const photo = byId('datePhoto');
-  const image = byId('dateImage');
-  const source = byId('dateSource');
-  let entries = [], index = 0, previous, lookup;
-
-  async function updatePhoto(place) {
-    lookup?.abort();
-    const request = new AbortController();
-    lookup = request;
-    photo.hidden = true;
-    image.removeAttribute('src');
-    source.removeAttribute('href');
-    if (!place) return;
-    try {
-      const result = await findPhoto(place, request.signal);
-      if (!result || request.signal.aborted) return;
-      image.alt = result.title;
-      image.onload = () => {if (!request.signal.aborted) photo.hidden = false};
-      image.onerror = () => {if (!request.signal.aborted) photo.hidden = true};
-      source.href = result.fullurl;
-      source.textContent = 'Foto en Wikipedia';
-      image.src = result.thumbnail.source;
-    } catch {
-      // The agenda remains available if the image provider is unreachable.
-    }
-  }
+  const locate = byId('nearbyLocate');
+  const status = byId('nearbyStatus');
+  let plans = [], entries = [], index = 0, previous, position;
 
   function render() {
     const plan = entries[index];
     controls.hidden = !plan;
+    locate.hidden = !entries.some(item => Number.isFinite(item.lat) && Number.isFinite(item.lon));
     copy.replaceChildren();
     if (!plan) {
-      copy.textContent = 'Añade fecha a un plan pendiente para verlo aquí.';
-      updatePhoto();
+      copy.textContent = 'Aquí aparecerán sus planes pendientes.';
       return;
     }
     const title = document.createElement('strong');
     title.textContent = plan.title;
-    const date = document.createElement('time');
-    date.dateTime = plan.day;
-    date.textContent = formatDay(plan.day);
-    copy.append(title, date);
-    if (plan.place) copy.append(document.createTextNode(plan.place));
+    const place = document.createElement('span');
+    place.textContent = registeredName(plan.place) || (plan.place ? 'Nombre del lugar por verificar' : '');
+    const distance = document.createElement('span');
+    const km = proximity(plan, position);
+    distance.textContent = Number.isFinite(km) ? distanceFormat.format(km) + ' km de cercanía'
+      : Number.isFinite(plan.lat) && Number.isFinite(plan.lon) ? '' : 'Pin por ubicar';
+    copy.append(title, place, distance);
     byId('dateCount').textContent = (index + 1) + ' / ' + entries.length;
     prev.disabled = index === 0;
     next.disabled = index === entries.length - 1;
     byId('nextOpen').onclick = () => onOpenPlan(plan);
-    updatePhoto(plan.place);
+  }
+
+  function order(selected) {
+    entries = [...plans].sort((a, b) => proximity(a, position) - proximity(b, position));
+    index = Math.max(0, entries.findIndex(plan => plan.id === selected));
+    render();
+  }
+
+  async function locatePlans() {
+    locate.disabled = true;
+    status.textContent = 'Consultando tu ubicación…';
+    try {
+      position = await currentPosition();
+      status.textContent = 'Cercanía en línea recta desde ti.';
+      order();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      locate.disabled = false;
+    }
   }
 
   prev.onclick = () => {if (index > 0) {index--; render()}};
   next.onclick = () => {if (index < entries.length - 1) {index++; render()}};
+  locate.onclick = locatePlans;
   return {
-    update(plans) {
-      const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Bogota'}).format(new Date());
-      const upcoming = plans.filter(plan => !plan.done && plan.day >= today && Number.isFinite(Date.parse(plan.day)))
-        .sort((a, b) => a.day.localeCompare(b.day) || a.title.localeCompare(b.title, 'es'));
-      const signature = JSON.stringify(upcoming);
+    update(allPlans) {
+      const pending = allPlans.filter(plan => !plan.done);
+      const signature = JSON.stringify(pending.map(({day, ...plan}) => plan));
       if (signature === previous) return;
+      const first = previous === undefined;
       previous = signature;
-      const selected = entries[index]?.id;
-      entries = upcoming;
-      index = Math.max(0, entries.findIndex(plan => plan.id === selected));
-      render();
+      plans = pending;
+      order(entries[index]?.id);
+      if (first && !locate.hidden) locatePlans();
     },
   };
 }
+

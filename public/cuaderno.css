@@ -90,10 +90,9 @@ body:has(#board:not([hidden])) header b span { color: #9f3656; margin-right: 8px
 #nextDate { display: grid; gap: 3px; margin: 10px 0 13px; }
 #nextDate strong { font: 25px Georgia, serif; color: #482331; }
 #dateCount { color: #79505d; font-size: 14px; }
-.agenda-photo { margin: 0; }
-.agenda-photo img { display: block; width: 100%; height: clamp(150px, 25vw, 275px); object-fit: cover; border-radius: 14px; }
-.agenda-photo figcaption { margin-top: 5px; font-size: 13px; }
-.agenda-photo a { color: #75334a; }
+#dateControls { margin-top: 10px; }
+#nearbyStatus:not(:empty) { color: #79505d; font-size: 14px; }
+#nearbyStatus:empty { display: none; }
 #modal { background: #fffaf8; color: #482331; width: min(630px, 95vw); border-color: #ead0d6; }
 #modal::backdrop { background: #482331a0; }
 #modal :is(input,textarea) { border-color: #d6b4c0; color: #482331; }
@@ -116,3 +115,5 @@ body:has(#board:not([hidden])) header b span { color: #9f3656; margin-right: 8px
   .plan-list { max-height: 310px; }
   #plansMap { height: 320px; }
 }
+
+.place-credit { color: #79505d; font-size: 13px; }

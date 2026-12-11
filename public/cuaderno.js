@@ -1,4 +1,6 @@
+import { registeredName } from './lugares.js';
 import { currentPosition } from './citas.js';
+
 
 const region = [4.83, -75.67];
 const views = {
@@ -116,7 +118,7 @@ export function createPlanMap(onOpenPlan) {
     const title = document.createElement('strong');
     title.textContent = plan.title;
     const place = document.createElement('p');
-    place.textContent = plan.place || 'Ubicación elegida en el mapa';
+    place.textContent = registeredName(plan.place) || 'Ubicación elegida en el mapa';
     const detail = document.createElement('button');
     detail.textContent = 'Ver plan';
     detail.onclick = () => onOpenPlan(plan);
@@ -183,13 +185,13 @@ async function searchPlace(query, signal) {
   });
   if (!response.ok) throw new Error('No se pudo buscar el lugar.');
   const results = (await response.json()).map(row => ({
-    lat: Number(row.lat), lon: Number(row.lon), name: row.display_name,
+    lat: Number(row.lat), lon: Number(row.lon), name: (row.name?.trim() || row.display_name?.trim() || '').slice(0, 196), address: row.display_name,
   })).filter(hasPoint);
   geocodingCache.set(key, results);
   return results;
 }
 
-export function setupLocationPicker() {
+export function setupLocationPicker(savedPlace = '') {
   const place = byId('place');
   const lat = byId('lat');
   const lon = byId('lon');
@@ -199,6 +201,8 @@ export function setupLocationPicker() {
   const matches = byId('matches');
   const element = byId('pickerMap');
   const help = byId('pinHelp');
+
+  let savedValue = savedPlace;
   let map, marker, pending;
 
   const point = () => ({
@@ -261,6 +265,7 @@ export function setupLocationPicker() {
   };
   place.oninput = () => {
     cancelSearch();
+    savedValue = place.value.trim();
     matches.replaceChildren();
     if (hasPoint(point())) status.textContent = 'Si cambió el lugar, vuelve a buscar o ajusta el pin.';
     else status.textContent = '';
@@ -288,7 +293,9 @@ export function setupLocationPicker() {
       }
       const select = result => {
         setPoint(result.lat, result.lon, true);
-        status.textContent = 'Pin sugerido: ' + result.name;
+        savedValue = result.name ? 'osm:' + result.name : query;
+        place.value = result.name || query;
+        status.textContent = 'Lugar sugerido: ' + (result.address || result.name);
       };
       select(results[0]);
       if (results.length > 1) {
@@ -300,7 +307,7 @@ export function setupLocationPicker() {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'link';
-          button.textContent = result.name;
+          button.textContent = result.address || result.name;
           button.onclick = () => select(result);
           options.append(button);
         }
@@ -314,6 +321,7 @@ export function setupLocationPicker() {
     }
   };
   return {
+    savedValue: () => savedValue,
     isSearching: () => Boolean(pending),
     destroy() {cancelSearch(); map?.remove()},
   };

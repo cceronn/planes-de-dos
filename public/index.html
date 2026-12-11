@@ -195,6 +195,8 @@ body:has(#auth:not([hidden])) header b span {
       <div class="agenda-copy">
         <h3 id="nextTitle">Nuestra próxima cita</h3>
         <p id="nextDate" aria-live="polite"></p>
+        <p id="nearbyStatus" role="status"></p>
+        <button type="button" class="alt" id="nearbyLocate">Ordenar desde mi ubicación</button>
         <div class="actions" id="dateControls" hidden>
           <button type="button" class="alt" id="datePrev" aria-label="Cita anterior">‹</button>
           <span id="dateCount"></span>
@@ -202,10 +204,6 @@ body:has(#auth:not([hidden])) header b span {
           <button type="button" class="alt" id="nextOpen">Ver plan</button>
         </div>
       </div>
-      <figure id="datePhoto" class="agenda-photo" hidden>
-        <img id="dateImage" alt="">
-        <figcaption><a id="dateSource" target="_blank" rel="noopener">Fuente de la foto</a></figcaption>
-      </figure>
     </section>
   </div>
 </section><p role="alert" class="msg" id="error"></p></main>

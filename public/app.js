@@ -1,6 +1,7 @@
+import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js';
 
-import { createAgenda, formatDay, showDrivingDistance } from './citas.js';
+import { createAgenda, showDrivingDistance } from './citas.js';
 
 const $=id=>document.getElementById(id), modal=$('modal');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,7 +23,7 @@ function render(){
  agenda.update(state.plans);
  const items=state.plans.filter(p=>!!p.done===completed);$('members').textContent=state.members.join(' · ');
  for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Realizados']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}
- $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><small>'+esc(p.day||'Sin fecha')+'</small><h3>'+esc(p.title)+'</h3><p>'+esc(p.place||p.details.slice(0,85)||'Lugar por definir')+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
+ $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><h3>'+esc(p.title)+'</h3><p>'+esc(p.details.slice(0,85)||(p.place||Number.isFinite(p.lat)?'Ver ubicación':'Lugar por definir'))+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
 $('list').onclick=e=>{const id=e.target.closest('[data-plan]')?.dataset.plan;if(id)detail(state.plans.find(p=>p.id===id))};
 $('exit').onclick=async()=>{try{await request('logout',{});location.reload()}catch(e){error(e)}};
 
@@ -34,14 +35,14 @@ function detail(plan) {
  const pinned = Number.isFinite(plan.lat) && Number.isFinite(plan.lon);
  show(plan.title, `
   <dl class="plan-facts">
-   ${plan.day ? '<div><dt>Fecha</dt><dd>' + esc(formatDay(plan.day)) + '</dd></div>' : ''}
    <div><dt>Estado</dt><dd>${plan.done ? 'Realizado' : 'Pendiente'}</dd></div>
    <div><dt>Creado por</dt><dd>${esc(plan.author)}</dd></div>
   </dl>
   ${plan.details?.trim() ? '<section class="detail-notes"><h3>Notas</h3><p class="details">' + esc(plan.details) + '</p></section>' : ''}
   <section class="detail-location">
    <h3>Ubicación</h3>
-   <p>${esc(plan.place || (pinned ? 'Punto marcado en el mapa' : 'Lugar por definir'))}</p>
+   <p>${esc(registeredName(plan.place) || (plan.place ? 'Nombre del lugar por verificar' : pinned ? 'Punto marcado en el mapa' : 'Lugar por definir'))}</p>
+   ${registeredName(plan.place) ? '<small class="place-credit">Nombre de OpenStreetMap</small>' : ''}
    <div class="actions" id="geo">
     <button type="button" class="alt" id="viewPin" ${pinned ? '' : 'disabled'}>Ver pin en el cuaderno</button>
    </div>
@@ -58,12 +59,12 @@ function detail(plan) {
    plansMap.focus(plan);
   };
  }
- if (plan.place || pinned) {
+ const url = mapLink(plan);
+ if (url) {
   const mapsLink = document.createElement('a');
-  const destination = pinned ? plan.lat + ',' + plan.lon : plan.place;
-  mapsLink.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(destination);
+  mapsLink.href = url;
   mapsLink.target = '_blank';
-  mapsLink.rel = 'noopener';
+  mapsLink.rel = 'noopener noreferrer';
   mapsLink.textContent = 'Abrir mapa';
   $('geo').append(mapsLink);
  }
@@ -82,14 +83,14 @@ async function vector(s){
  if(!model)model=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js').then(async m=>{m.env.allowLocalModels=false;return m.pipeline('feature-extraction','Xenova/paraphrase-multilingual-MiniLM-L12-v2',{dtype:'q8',device:'wasm'})});
  if(!vectors.has(s)){const v=await (await model)(s,{pooling:'mean',normalize:true});vectors.set(s,v.data)}return vectors.get(s);
 }
-function editor(p={},initial={}){const v={...p,...initial};show(p.id?'Editar plan':'Nuevo plan','<form id="planForm"><label>¿Qué quieren hacer?<input required maxlength="120" id="title" placeholder="Ver una película juntos" value="'+esc(v.title)+'"></label><div id="similar"></div><label>Notas<textarea maxlength="3000" id="notes">'+esc(v.details)+'</textarea></label><fieldset class="location-picker"><legend>Lugar</legend><label class="sr-only" for="place">Nombre o dirección</label><input maxlength="200" id="place" value="'+esc(v.place)+'" placeholder="Nombre o dirección y ciudad"><div class="actions location-actions"><button type="button" class="alt" id="lookup">Buscar en el mapa</button><button type="button" class="alt" id="clearPin" hidden>Quitar pin</button></div><p id="results" role="status"></p><div id="matches"></div><div id="pickerMap" class="romantic-map" role="region" aria-label="Mapa para elegir la ubicación"></div><p class="quiet" id="pinHelp">Toca el mapa o arrastra el corazón para ajustar el punto.</p><details><summary>Ingresar coordenadas</summary><div class="split"><label>Latitud<input type="number" step="any" min="-90" max="90" id="lat" value="'+esc(v.lat)+'"></label><label>Longitud<input type="number" step="any" min="-180" max="180" id="lon" value="'+esc(v.lon)+'"></label></div></details></fieldset><label>Fecha opcional<input type="date" id="day" value="'+esc(v.day)+'"></label><button>Guardar plan</button></form>');
- const draft=()=>({title:$('title').value,details:$('notes').value,place:$('place').value,lat:$('lat').value===''?null:Number($('lat').value),lon:$('lon').value===''?null:Number($('lon').value),day:$('day').value});
+function editor(p={},initial={}){const v={...p,...initial};show(p.id?'Editar plan':'Nuevo plan','<form id="planForm"><label>¿Qué quieren hacer?<input required maxlength="120" id="title" placeholder="Ver una película juntos" value="'+esc(v.title)+'"></label><div id="similar"></div><label>Notas<textarea maxlength="3000" id="notes">'+esc(v.details)+'</textarea></label><fieldset class="location-picker"><legend>Lugar</legend><label class="sr-only" for="place">Nombre o dirección</label><input maxlength="200" id="place" value="'+esc(editablePlace(v.place))+'" placeholder="Nombre o dirección y ciudad"><div class="actions location-actions"><button type="button" class="alt" id="lookup">Buscar en el mapa</button><button type="button" class="alt" id="clearPin" hidden>Quitar pin</button></div><p id="results" role="status"></p><div id="matches"></div><small class="place-credit">Búsqueda de lugares en <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small><div id="pickerMap" class="romantic-map" role="region" aria-label="Mapa para elegir la ubicación"></div><p class="quiet" id="pinHelp">Toca el mapa o arrastra el corazón para ajustar el punto.</p><details><summary>Ingresar coordenadas</summary><div class="split"><label>Latitud<input type="number" step="any" min="-90" max="90" id="lat" value="'+esc(v.lat)+'"></label><label>Longitud<input type="number" step="any" min="-180" max="180" id="lon" value="'+esc(v.lon)+'"></label></div></details></fieldset><button>Guardar plan</button></form>');
+ const draft=()=>({title:$('title').value,details:$('notes').value,place:picker?.savedValue() ?? $('place').value,lat:$('lat').value===''?null:Number($('lat').value),lon:$('lon').value===''?null:Number($('lon').value),day:p.day || ''});
  const candidates=state.plans.filter(x=>!x.done&&x.id!==p.id), panel=$('similar');let seq=0;
  function suggest(x){panel.innerHTML='<div class="notice"><p>¿Es la misma salida que <b>'+esc(x.title)+'</b>? Si son dos planes distintos, puedes añadir la película, la fecha o el lugar.</p><button type="button" class="alt" id="inspect">Ver plan</button> <button type="button" class="alt" id="merge">Combinar</button> <button type="button" class="link" id="separate">Mantener separados</button><p hidden class="details" id="peek"></p></div>';
- $('inspect').onclick=()=>{$('peek').hidden=false;$('peek').textContent=[x.day,x.place,x.details].filter(Boolean).join('\n')||'Sin detalles adicionales.'};$('separate').onclick=()=>{seq++;panel.innerHTML=''};$('merge').onclick=()=>{const d=draft();editor(x,{title:x.title,details:[x.details,d.title!==x.title?d.title:'',d.details,d.place&&x.place&&d.place!==x.place?d.place:'',d.day&&x.day&&d.day!==x.day?d.day:''].filter(Boolean).join('\n'),place:x.place||d.place,lat:x.lat??d.lat,lon:x.lon??d.lon,day:x.day||d.day})}}
+ $('inspect').onclick=()=>{$('peek').hidden=false;$('peek').textContent=[x.details].filter(Boolean).join('\n')||'Sin detalles adicionales.'};$('separate').onclick=()=>{seq++;panel.innerHTML=''};$('merge').onclick=()=>{const d=draft();editor(x,{title:x.title,details:[x.details,d.title!==x.title?d.title:'',d.details].filter(Boolean).join('\n'),place:x.place||d.place,lat:x.lat??d.lat,lon:x.lon??d.lon})}}
  async function compare(){const i=++seq,s=$('title').value.trim();panel.innerHTML='';if(p.id||s.length<3||!candidates.length)return;const words=norm(s),match=candidates.find(x=>{const a=norm(x.title);return a.length&&words.length&&words.filter(w=>a.includes(w)).length/Math.min(words.length,a.length)>=0.65});if(match){suggest(match);return}
  panel.innerHTML='<button type="button" class="link" id="ai">Buscar planes parecidos con IA</button>';$('ai').onclick=async()=>{panel.textContent='Cargando el modelo de IA en este dispositivo…';try{const a=await vector(s);let best,score=.66;for(const x of candidates){if(i!==seq||!panel.isConnected)return;const b=await vector(x.title);const val=a.reduce((n,t,j)=>n+t*b[j],0);if(val>score){score=val;best=x}}if(i===seq&&panel.isConnected){if(best)suggest(best);else panel.textContent='No se encontraron planes similares.'}}catch{if(i===seq)panel.textContent='La IA no está disponible. Puedes guardar el plan.'}}}
  $('title').oninput=compare;
- picker=setupLocationPicker();
+ picker=setupLocationPicker(v.place);
  $('planForm').onsubmit=e=>{e.preventDefault();if(picker?.isSearching()){error(Error('Espera a que termine la búsqueda del lugar.'));return}const d=draft();if((d.lat===null)!==(d.lon===null)){error(Error('Ingresa ambas coordenadas.'));return}action('save',{...d,id:p.id,version:p.version})};}
 $('add').onclick=()=>editor();refresh().catch(error);setInterval(()=>{if(state&&!modal.open&&!document.hidden)refresh().catch(error)},15000);
