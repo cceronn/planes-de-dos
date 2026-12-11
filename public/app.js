@@ -41,7 +41,7 @@ function detail(plan) {
   ${plan.details?.trim() ? '<section class="detail-notes"><h3>Notas</h3><p class="details">' + esc(plan.details) + '</p></section>' : ''}
   <section class="detail-location">
    <h3>Ubicación</h3>
-   <p>${esc(registeredName(plan.place) || (plan.place ? 'Nombre del lugar por verificar' : pinned ? 'Punto marcado en el mapa' : 'Lugar por definir'))}</p>
+   <p>${esc(editablePlace(plan.place) || (pinned ? 'Punto marcado en el mapa' : 'Lugar por definir'))}</p>
    ${registeredName(plan.place) ? '<small class="place-credit">Nombre de OpenStreetMap</small>' : ''}
    <div class="actions" id="geo">
     <button type="button" class="alt" id="viewPin" ${pinned ? '' : 'disabled'}>Ver pin en el cuaderno</button>
