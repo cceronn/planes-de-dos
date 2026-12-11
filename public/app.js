@@ -2,8 +2,11 @@ import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js';
 
 import { createAgenda, showDrivingDistance } from './citas.js';
+import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js';
 
 const $=id=>document.getElementById(id), modal=$('modal');
+const welcome = $('welcome');
+welcome.addEventListener('cancel', event => event.preventDefault());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state,completed=false,register=false, picker, plansMap, routeRequest;
 const agenda = createAgenda(detail);
@@ -16,21 +19,94 @@ async function request(path,data){
 function mode(){ $('authTitle').textContent=register?'Crear mi cuenta':'Iniciar sesión';$('enter').textContent=register?'Activar mi cuenta':'Entrar';$('switchAuth').textContent=register?'Ya tengo cuenta':'Activar mi cuenta';$('pass').autocomplete=register?'new-password':'current-password';$('codeLabel').hidden=!register;$('code').required=register;}
 mode();$('switchAuth').onclick=()=>{register=!register;mode()};
 $('authForm').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{await request(register?'register':'login',{name:$('username').value,password:$('pass').value,code:$('code').value});$('pass').value='';$('code').value='';register=false;mode();await refresh()}catch(e){error(e)}finally{$('enter').disabled=false}};
-async function refresh(){try{state=await request('state');$('auth').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('error').textContent='';photos.sync();render()}catch(e){if(e.status===401){state=null;$('auth').hidden=false;$('board').hidden=true;$('exit').hidden=true;photos.sync()}else throw e}}
+async function refresh(){try{state=await request('state');$('auth').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome()}catch(e){if(e.status===401){state=null;welcome.close();$('auth').hidden=false;$('board').hidden=true;$('exit').hidden=true;photos.sync()}else throw e}}
+function showWelcome() {
+ if (welcome.open || modal.open) return;
+ const pendingMemory = state.plans.find(plan => plan.done && plan.completion_id &&
+  !plan.memories.some(memory => memory.author === state.name));
+ if (!state.giftSeen) {
+  welcome.innerHTML = `
+   <img class="gift-photo" src="/fotos/01.jpeg" alt="Una foto de nosotros">
+   <h2 id="welcomeTitle">Para ti ♡</h2>
+   <p>Amor, te dije que lo iba a hacer. Me demoré, pero lo hice. Quiero que tengamos nuestro rinconcito para guardar las cosas que queremos hacer juntos, sin tener que anotarlas a mano. Te quiero mucho.</p>
+   <form><fieldset><legend>¿Me quieres?</legend><div class="actions">
+    <button>Sí</button><button class="alt">Sí</button>
+   </div></fieldset><p role="alert" data-error></p></form>`;
+  bindMemoryForm(welcome, 'gift-seen');
+ } else if (pendingMemory) {
+  welcome.innerHTML = `
+   <h2 id="welcomeTitle">Cuéntame cómo te sentiste</h2>
+   <p>Ya hicimos <strong>${esc(pendingMemory.title)}</strong>. Guarda tu recuerdo de ese día.</p>
+   ${memoryForm(false)}`;
+  bindMemoryForm(welcome, 'memory', pendingMemory);
+ } else {
+  return;
+ }
+ welcome.showModal();
+}
+function bindMemoryForm(dialog, path, plan) {
+ const form = dialog.querySelector('form');
+ const errorMessage = form.querySelector('[data-error]');
+ form.onsubmit = async event => {
+  event.preventDefault();
+  const buttons = [...form.querySelectorAll('button')];
+  buttons.forEach(button => button.disabled = true);
+  errorMessage.textContent = '';
+  try {
+   const data = Object.fromEntries(new FormData(form));
+   const payload = plan ? {...data, id:plan.id, version:plan.version,
+    photo:await memoryPhoto(data.photo)} : {};
+   await request(path, payload);
+   if (path === 'complete') completed = true;
+   await refresh();
+   dialog.close();
+   if (state) showWelcome();
+  } catch (e) {
+   if (dialog.open) {
+    if (e.status === 409 && dialog === welcome && plan) {
+    try {
+     await refresh();
+     const current = state?.plans.find(item => item.id === plan.id);
+     if (!current?.done || current.completion_id !== plan.completion_id ||
+         current.memories.some(memory => memory.author === state.name)) {
+      dialog.close();
+      if (state) showWelcome();
+     } else {
+      plan = current;
+      errorMessage.textContent = 'El plan se actualizó. Puedes guardar tu respuesta otra vez.';
+     }
+    } catch (refreshError) {
+     errorMessage.textContent = refreshError.message;
+    }
+   } else {
+    errorMessage.textContent = e.message;
+   }
+   } else {
+    error(e);
+   }
+  } finally {
+   buttons.forEach(button => button.disabled = false);
+  }
+ };
+}
+function albumCover(plan) {
+ const cover = completed && plan.memories.find(memory => memory.has_photo);
+ return cover ? memoryImage(plan, cover) : '';
+}
 function render(){
  plansMap ??= createPlanMap(detail);
  plansMap.update(state.plans);
  agenda.update(state.plans);
  const items=state.plans.filter(p=>!!p.done===completed);$('members').textContent=state.members.join(' · ');
- for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Realizados']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}
- $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><h3>'+esc(p.title)+'</h3><p>'+esc(p.details.slice(0,85)||(p.place||Number.isFinite(p.lat)?'Ver ubicación':'Lugar por definir'))+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
+ for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Nuestro álbum']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}
+ $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><h3>'+esc(p.title)+'</h3>'+albumCover(p)+'<p>'+esc(p.details.slice(0,85)||(p.place||Number.isFinite(p.lat)?'Ver ubicación':'Lugar por definir'))+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
 $('list').onclick=e=>{const id=e.target.closest('[data-plan]')?.dataset.plan;if(id)detail(state.plans.find(p=>p.id===id))};
 $('exit').onclick=async()=>{try{await request('logout',{});location.reload()}catch(e){error(e)}};
 
 
 function show(title,body){routeRequest?.abort();picker?.destroy();picker=null;$('modalTitle').textContent=title;$('content').innerHTML=body;$('modalError').textContent='';if(!modal.open)modal.showModal()}
 $('close').onclick=()=>modal.close();
-modal.addEventListener('close',()=>{if(!modal.open){routeRequest?.abort();picker?.destroy();picker=null}});
+modal.addEventListener('close',()=>{if(!modal.open){routeRequest?.abort();picker?.destroy();picker=null;if(state)showWelcome()}});
 function detail(plan) {
  const pinned = Number.isFinite(plan.lat) && Number.isFinite(plan.lon);
  show(plan.title, `
@@ -48,6 +124,7 @@ function detail(plan) {
    </div>
    <p class="route-distance" id="distance" role="status"></p>
   </section>
+  ${plan.done ? memoryDetails(plan, esc) : ''}
   <div class="actions">
    <button id="toggle">${plan.done ? 'Volver a pendientes' : 'Marcar como realizado'}</button>
    <button class="alt" id="edit">Editar</button>
@@ -71,7 +148,11 @@ function detail(plan) {
  routeRequest = new AbortController();
  showDrivingDistance(plan, $('distance'), routeRequest.signal);
  $('edit').onclick = () => editor(plan);
- $('toggle').onclick = () => action('toggle', plan);
+ $('toggle').onclick = () => {
+  if (plan.done) return action('toggle', {id:plan.id,version:plan.version});
+  show('Guardar nuestro recuerdo', '<p>' + esc(plan.title) + '</p>' + memoryForm(true));
+  bindMemoryForm(modal, 'complete', plan);
+ };
  $('del').onclick = () => {
   if (confirm('¿Eliminar «' + plan.title + '» del cuaderno de ambos?')) action('delete', plan);
  };
@@ -93,4 +174,4 @@ function editor(p={},initial={}){const v={...p,...initial};show(p.id?'Editar pla
  $('title').oninput=compare;
  picker=setupLocationPicker(v.place);
  $('planForm').onsubmit=e=>{e.preventDefault();if(picker?.isSearching()){error(Error('Espera a que termine la búsqueda del lugar.'));return}const d=draft();if((d.lat===null)!==(d.lon===null)){error(Error('Ingresa ambas coordenadas.'));return}action('save',{...d,id:p.id,version:p.version})};}
-$('add').onclick=()=>editor();refresh().catch(error);setInterval(()=>{if(state&&!modal.open&&!document.hidden)refresh().catch(error)},15000);
+$('add').onclick=()=>editor();refresh().catch(error);setInterval(()=>{if(state&&!modal.open&&!welcome.open&&!document.hidden)refresh().catch(error)},15000);

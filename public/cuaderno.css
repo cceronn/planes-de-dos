@@ -117,3 +117,12 @@ body:has(#board:not([hidden])) header b span { color: #9f3656; margin-right: 8px
 }
 
 .place-credit { color: #79505d; font-size: 13px; }
+#welcome { max-height: 85dvh; overflow-y: auto; }
+#welcome .gift-photo, .memory-image { display: block; width: 100%; object-fit: cover; border-radius: 1rem; }
+#welcome .gift-photo { max-height: 32dvh; }
+#welcome fieldset { border: 0; margin: 0; padding: 0; }
+#welcome legend { font-weight: 700; }
+.memory-image { aspect-ratio: 4 / 3; margin-block: .5rem; }
+.memory-details article { margin-block: 1rem; }
+.memory-details dt { font-weight: 700; }
+.memory-details dd { margin: 0 0 .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }

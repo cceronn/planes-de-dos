@@ -1,3 +1,5 @@
+import { saveMemory } from './memories.mjs';
+
 const enc = new TextEncoder();
 const hex = bytes => Array.from(new Uint8Array(bytes), n=>n.toString(16).padStart(2,'0')).join('');
 const random = () => hex(crypto.getRandomValues(new Uint8Array(24)));
@@ -14,7 +16,7 @@ export async function api(req,env){
  const post=req.method==='POST';
  if(!post && req.method!=='GET')fail(405,'Método inválido.');
  if(post && (req.headers.get('Origin')!==new URL(req.url).origin || !req.headers.get('Content-Type')?.startsWith('application/json')))fail(403,'Solicitud inválida.');
- let b={};if(post){const raw=await req.text();if(raw.length>16000)fail(413,'Texto demasiado largo.');try{b=JSON.parse(raw)}catch{fail(400,'Datos inválidos.')}if(!b||typeof b!=='object')fail(400,'Datos inválidos.')}
+ let b={};if(post){const raw=await req.text();const limit=['complete','memory'].includes(path)?755000:16000;if(raw.length>limit)fail(413,'La solicitud supera el tamaño permitido.');try{b=JSON.parse(raw)}catch{fail(400,'Datos inválidos.')}if(!b||typeof b!=='object')fail(400,'Datos inválidos.')}
  if(post && ['login','register'].includes(path)){
   const name=String(b.name??'').trim().normalize('NFC'), p=String(b.password??'');
   if(!name || !p)fail(400,'Escribe tu usuario y contraseña.');
@@ -38,9 +40,36 @@ export async function api(req,env){
  const me=await sql('SELECT a.* FROM sessions s JOIN accounts a ON a.name=s.name WHERE token=? AND expires>?',token,now).first();
  if(!me)fail(401,'Ingresa a tu cuenta.');
  const {room,name}=me;
- if(!post && path==='state')return reply({name,members:(await sql('SELECT name FROM accounts WHERE room=?',room).all()).results.map(a=>a.name),plans:(await sql('SELECT id,title,details,place,lat,lon,day,done,version,author FROM plans WHERE room=? ORDER BY rowid DESC',room).all()).results});
+ if(!post && path==='state'){
+  const [members, plans, memories] = await env.DB.batch([
+   sql('SELECT name FROM accounts WHERE room=?',room),
+   sql('SELECT id,title,details,place,lat,lon,day,done,version,author,completion_id FROM plans WHERE room=? ORDER BY rowid DESC',room),
+   sql(`SELECT m.plan_id,m.author,m.felt,m.liked,m.disliked,m.improve,(m.photo IS NOT NULL) AS has_photo
+        FROM memories m JOIN plans p ON p.completion_id=m.completion_id WHERE p.room=? AND p.done=1`,room)
+  ]);
+  const byPlan = new Map();
+  for(const memory of memories.results){
+   if(!byPlan.has(memory.plan_id))byPlan.set(memory.plan_id,[]);
+   byPlan.get(memory.plan_id).push(memory);
+  }
+  return reply({name,giftSeen:!!me.gift_seen,members:members.results.map(a=>a.name),
+   plans:plans.results.map(plan=>({...plan,memories:byPlan.get(plan.id) || []}))});
+ }
+ if(!post && path==='memory-photo'){
+  const params=new URL(req.url).searchParams;
+  const photo=await sql(`SELECT m.photo FROM memories m JOIN plans p ON p.completion_id=m.completion_id
+     WHERE p.room=? AND p.done=1 AND p.id=? AND m.author=?`,room,params.get('plan'),params.get('author')).first();
+  if(!photo?.photo)fail(404,'Foto no disponible.');
+  return new Response(Uint8Array.from(atob(photo.photo),char=>char.charCodeAt(0)),{headers:{
+   'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'
+  }});
+ }
  if(!post)fail(405,'Método inválido.');
  if(path==='logout'){await sql('DELETE FROM sessions WHERE token=?',token).run();return reply({ok:true},'plan_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0')}
+ if(path==='gift-seen'){
+  await sql('UPDATE accounts SET gift_seen=1 WHERE name=?',name).run();
+  return reply({ok:true});
+ }
 
  if(path==='save'){
   const field=(k,max)=>{const v=String(b[k]??'').trim();if(v.length>max)fail(400,'Un campo supera el límite.');return v};
@@ -50,8 +79,15 @@ export async function api(req,env){
   const data=[title,details,place,lat,lon,day];
   if(!b.id){await sql('INSERT INTO plans(id,room,title,details,place,lat,lon,day,author) VALUES(?,?,?,?,?,?,?,?,?)',random(),room,...data,name).run();return reply({ok:true})}
   const r=await sql('UPDATE plans SET title=?,details=?,place=?,lat=?,lon=?,day=?,version=version+1 WHERE id=? AND room=? AND version=?',...data,b.id,room,b.version).run();if(r.meta.changes)return reply({ok:true});
+ }else if(path==='complete'||path==='memory'){
+  if(await saveMemory(env.DB,room,name,b,path==='complete',fail))return reply({ok:true});
  }else if(path==='delete'||path==='toggle'){
-  const q=path==='delete'?'DELETE FROM plans':'UPDATE plans SET done=1-done,version=version+1';
+  const q=path==='delete'?'DELETE FROM plans':'UPDATE plans SET done=0,completion_id=NULL,version=version+1';
+  if(path==='toggle'){
+   const r=await sql(q+' WHERE id=? AND room=? AND version=? AND done=1',b.id,room,b.version).run();
+   if(r.meta.changes)return reply({ok:true});
+   fail(409,'El plan cambió. Cierra la ficha y vuelve a abrirla.');
+  }
   const r=await sql(q+' WHERE id=? AND room=? AND version=?',b.id,room,b.version).run();if(r.meta.changes)return reply({ok:true});
  }else fail(404,'Ruta desconocida.');
  fail(409,'El plan cambió. Cierra la ficha y vuelve a abrirla.');
