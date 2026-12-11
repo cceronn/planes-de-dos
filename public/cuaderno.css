@@ -52,6 +52,17 @@ body:has(#board:not([hidden])) header b span { color: #9f3656; margin-right: 8px
 .panel-heading h3, .next-plan h3 { margin: 0; font-size: clamp(25px, 3vw, 35px); }
 .panel-heading p { margin: 5px 0 0; color: #79505d; font-size: 14px; }
 .panel-heading button { font-size: 13px; padding: 7px 10px; }
+.map-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.map-controls select {
+  font: inherit;
+  color: #652b40;
+  background: #fff6f3;
+  border: 1px solid #dfbec8;
+  border-radius: 9px;
+  padding: 9px 10px;
+  max-width: 100%;
+}
+.map-feedback { margin: 0 0 10px; color: #79505d; }
 .romantic-map { height: 380px; border-radius: 15px; border: 1px solid #e5cbd1; background: #f4e4e5; isolation: isolate; }
 .rose-tiles { filter: sepia(.49) saturate(.68) hue-rotate(321deg) contrast(.92); }
 .heart-pin span {
@@ -74,12 +85,25 @@ body:has(#board:not([hidden])) header b span { color: #9f3656; margin-right: 8px
 .memories figcaption span { font: 14px system-ui, sans-serif; }
 .photo-controls { display: flex; gap: 6px; position: absolute; z-index: 2; bottom: 16px; left: 18px; }
 #board .photo-controls button { position: static; background: #fff4f1; color: #532637; min-width: 42px; }
-.next-plan { display: grid; justify-items: start; align-content: center; background: radial-gradient(ellipse at right bottom, #f6dee5, transparent 70%), #fffaf8; }
+.next-plan { display: grid; gap: 16px; align-content: center; background: radial-gradient(ellipse at right bottom, #f6dee5, transparent 70%), #fffaf8; }
 .next-plan p { color: #79505d; }
+#nextDate { display: grid; gap: 3px; margin: 10px 0 13px; }
+#nextDate strong { font: 25px Georgia, serif; color: #482331; }
+#dateCount { color: #79505d; font-size: 14px; }
+.agenda-photo { margin: 0; }
+.agenda-photo img { display: block; width: 100%; height: clamp(150px, 25vw, 275px); object-fit: cover; border-radius: 14px; }
+.agenda-photo figcaption { margin-top: 5px; font-size: 13px; }
+.agenda-photo a { color: #75334a; }
 #modal { background: #fffaf8; color: #482331; width: min(630px, 95vw); border-color: #ead0d6; }
 #modal::backdrop { background: #482331a0; }
 #modal :is(input,textarea) { border-color: #d6b4c0; color: #482331; }
 #modal .notice { background: #fae9eb; }
+.plan-facts { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 16px 0 20px; }
+.plan-facts dt { font-size: 14px; color: #79505d; }
+.plan-facts dd { margin: 3px 0 0; font-weight: 600; }
+.detail-notes, .detail-location { border-top: 1px solid #ead0d6; margin-bottom: 15px; padding-top: 10px; }
+.detail-notes p, .detail-location p { margin: 5px 0 12px; }
+.detail-location .route-distance { margin-top: 10px; color: #75334a; }
 .location-picker { border: 1px solid #ead0d6; border-radius: 12px; margin: 14px 0; padding: 12px; min-width: 0; }
 .location-picker legend { color: #652b40; font-weight: 600; }
 .location-actions { margin-top: 8px; }

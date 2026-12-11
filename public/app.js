@@ -1,8 +1,11 @@
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js';
 
+import { createAgenda, formatDay, showDrivingDistance } from './citas.js';
+
 const $=id=>document.getElementById(id), modal=$('modal');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state,completed=false,register=false, picker, plansMap;
+let state,completed=false,register=false, picker, plansMap, routeRequest;
+const agenda = createAgenda(detail);
 const photos = setupPhotos();
 function error(e){(modal.open?$('modalError'):$('error')).textContent=e.message}
 async function request(path,data){
@@ -16,14 +19,7 @@ async function refresh(){try{state=await request('state');$('auth').hidden=true;
 function render(){
  plansMap ??= createPlanMap(detail);
  plansMap.update(state.plans);
- const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Bogota'}).format(new Date());
- const next = state.plans.filter(plan => !plan.done && plan.day >= today && Number.isFinite(Date.parse(plan.day)))
-   .sort((left, right) => left.day.localeCompare(right.day))[0];
- $('nextDate').textContent = next
-   ? new Intl.DateTimeFormat('es-CO', {dateStyle:'long', timeZone:'UTC'}).format(new Date(next.day + 'T00:00:00Z')) + ' · ' + next.title
-   : 'Cuando le pongan fecha a un plan, aquí aparecerá su próxima salida.';
- $('nextOpen').hidden = !next;
- $('nextOpen').onclick = next ? () => detail(next) : null;
+ agenda.update(state.plans);
  const items=state.plans.filter(p=>!!p.done===completed);$('members').textContent=state.members.join(' · ');
  for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Realizados']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}
  $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><small>'+esc(p.day||'Sin fecha')+'</small><h3>'+esc(p.title)+'</h3><p>'+esc(p.place||p.details.slice(0,85)||'Lugar por definir')+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
@@ -31,20 +27,54 @@ $('list').onclick=e=>{const id=e.target.closest('[data-plan]')?.dataset.plan;if(
 $('exit').onclick=async()=>{try{await request('logout',{});location.reload()}catch(e){error(e)}};
 
 
-function show(title,body){picker?.destroy();picker=null;$('modalTitle').textContent=title;$('content').innerHTML=body;$('modalError').textContent='';if(!modal.open)modal.showModal()}
+function show(title,body){routeRequest?.abort();picker?.destroy();picker=null;$('modalTitle').textContent=title;$('content').innerHTML=body;$('modalError').textContent='';if(!modal.open)modal.showModal()}
 $('close').onclick=()=>modal.close();
-modal.addEventListener('close',()=>{if(!modal.open){picker?.destroy();picker=null}});
-function detail(p){show(p.title,'<p class="muted">'+esc(p.day||'Sin fecha')+' · '+(p.done?'Realizado':'Pendiente')+' · '+esc(p.author)+'</p><p class="details">'+esc(p.details||'Sin notas todavía.')+'</p><p>'+esc(p.place||'Lugar por definir')+'</p><div class="actions" id="geo"></div><p id="distance"></p><div class="actions"><button id="toggle">'+(p.done?'Volver a pendientes':'Marcar realizado')+'</button><button class="alt" id="edit">Editar</button><button class="link" id="del">Eliminar</button></div>');
- if(!p.done && Number.isFinite(p.lat) && Number.isFinite(p.lon)){
-  const button=document.createElement('button');
-  button.className='alt';
-  button.textContent='Ver pin en el cuaderno';
-  button.onclick=()=>{modal.close();plansMap.focus(p.id)};
-  $('geo').append(button);
+modal.addEventListener('close',()=>{if(!modal.open){routeRequest?.abort();picker?.destroy();picker=null}});
+function detail(plan) {
+ const pinned = Number.isFinite(plan.lat) && Number.isFinite(plan.lon);
+ show(plan.title, `
+  <dl class="plan-facts">
+   ${plan.day ? '<div><dt>Fecha</dt><dd>' + esc(formatDay(plan.day)) + '</dd></div>' : ''}
+   <div><dt>Estado</dt><dd>${plan.done ? 'Realizado' : 'Pendiente'}</dd></div>
+   <div><dt>Creado por</dt><dd>${esc(plan.author)}</dd></div>
+  </dl>
+  ${plan.details?.trim() ? '<section class="detail-notes"><h3>Notas</h3><p class="details">' + esc(plan.details) + '</p></section>' : ''}
+  <section class="detail-location">
+   <h3>Ubicación</h3>
+   <p>${esc(plan.place || (pinned ? 'Punto marcado en el mapa' : 'Lugar por definir'))}</p>
+   <div class="actions" id="geo">
+    <button type="button" class="alt" id="viewPin" ${pinned ? '' : 'disabled'}>Ver pin en el cuaderno</button>
+   </div>
+   <p class="route-distance" id="distance" role="status"></p>
+  </section>
+  <div class="actions">
+   <button id="toggle">${plan.done ? 'Volver a pendientes' : 'Marcar como realizado'}</button>
+   <button class="alt" id="edit">Editar</button>
+   <button class="link" id="del">Eliminar</button>
+  </div>`);
+ if (pinned) {
+  $('viewPin').onclick = () => {
+   modal.close();
+   plansMap.focus(plan);
+  };
  }
- if(p.place||p.lat!==null){const a=document.createElement('a');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.lat===null?p.place:p.lat+','+p.lon);a.target='_blank';a.rel='noopener';a.textContent='Abrir mapa';$('geo').append(a)}
- if(p.lat!==null){const b=document.createElement('button');b.className='alt';b.textContent='Distancia desde mí';$('geo').append(b);b.onclick=()=>{const out=$('distance');out.textContent='Buscando tu ubicación…';if(!navigator.geolocation){out.textContent='Este navegador no ofrece ubicación.';return}navigator.geolocation.getCurrentPosition(({coords:c})=>{const rad=Math.PI/180,h=Math.sin((p.lat-c.latitude)*rad/2)**2+Math.cos(c.latitude*rad)*Math.cos(p.lat*rad)*Math.sin((p.lon-c.longitude)*rad/2)**2;out.textContent=(12742*Math.asin(Math.min(1,Math.sqrt(h)))).toLocaleString('es-CO',{maximumFractionDigits:1})+' km en línea recta.'},()=>out.textContent='Revisa el permiso de ubicación del navegador e inténtalo de nuevo.',{timeout:12000})}}
- $('edit').onclick=()=>editor(p);$('toggle').onclick=()=>action('toggle',p);$('del').onclick=()=>{if(confirm('¿Eliminar «'+p.title+'» del cuaderno de ambos?'))action('delete',p)}}
+ if (plan.place || pinned) {
+  const mapsLink = document.createElement('a');
+  const destination = pinned ? plan.lat + ',' + plan.lon : plan.place;
+  mapsLink.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(destination);
+  mapsLink.target = '_blank';
+  mapsLink.rel = 'noopener';
+  mapsLink.textContent = 'Abrir mapa';
+  $('geo').append(mapsLink);
+ }
+ routeRequest = new AbortController();
+ showDrivingDistance(plan, $('distance'), routeRequest.signal);
+ $('edit').onclick = () => editor(plan);
+ $('toggle').onclick = () => action('toggle', plan);
+ $('del').onclick = () => {
+  if (confirm('¿Eliminar «' + plan.title + '» del cuaderno de ambos?')) action('delete', plan);
+ };
+}
 async function action(path,data){const controls=Array.from($('content').querySelectorAll('button'));controls.forEach(b=>b.disabled=true);try{await request(path,data);await refresh();modal.close()}catch(e){error(e);refresh().catch(error)}finally{controls.forEach(b=>b.disabled=false)}}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/peliculas?|cinemas?|cartelera/g,'cine').replace(/viajar|pasear|visitar/g,'viaje').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!['para','con','una','los','las','del','ver','juntos'].includes(w));
 let model;const vectors=new Map();

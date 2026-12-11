@@ -172,7 +172,19 @@ body:has(#auth:not([hidden])) header b span {
     </section>
     <section class="journal-panel map-panel" aria-labelledby="mapTitle">
       <div class="panel-heading"><div><h3 id="mapTitle">Lugares por compartir</h3><p id="mapStatus" aria-live="polite"></p></div>
-      <div class="actions"><button class="alt" id="region">Eje Cafetero</button><button class="alt" id="allPins" disabled>Ver pines</button></div></div>
+      </div>
+      <div class="map-controls">
+        <button type="button" id="myLocation">⊙ Mi ubicación</button>
+        <label class="sr-only" for="mapRegion">Centrar mapa en</label>
+        <select id="mapRegion">
+          <option value="" selected>Ir a una región</option>
+          <option value="colombia">Colombia</option>
+          <option value="manizales">Manizales</option>
+          <option value="eje">Eje Cafetero</option>
+        </select>
+        <button type="button" class="alt" id="allPins" disabled>Ver pines</button>
+      </div>
+      <p id="locationStatus" class="quiet map-feedback" role="status" hidden></p>
       <div id="plansMap" class="romantic-map" role="region" aria-label="Mapa de planes"></div>
     </section>
     <figure class="login-photos memories" id="boardPhotos" aria-label="Nuestras fotos">
@@ -180,7 +192,20 @@ body:has(#auth:not([hidden])) header b span {
       <div class="photo-controls"><button type="button" id="photoPrev" aria-label="Foto anterior">‹</button><button type="button" id="photoPause">Pausar</button><button type="button" id="photoNext" aria-label="Siguiente foto">›</button></div>
     </figure>
     <section class="journal-panel next-plan" aria-labelledby="nextTitle">
-      <h3 id="nextTitle">Nuestra próxima cita</h3><p id="nextDate"></p><button class="alt" id="nextOpen" hidden>Ver plan</button>
+      <div class="agenda-copy">
+        <h3 id="nextTitle">Nuestra próxima cita</h3>
+        <p id="nextDate" aria-live="polite"></p>
+        <div class="actions" id="dateControls" hidden>
+          <button type="button" class="alt" id="datePrev" aria-label="Cita anterior">‹</button>
+          <span id="dateCount"></span>
+          <button type="button" class="alt" id="dateNext" aria-label="Cita siguiente">›</button>
+          <button type="button" class="alt" id="nextOpen">Ver plan</button>
+        </div>
+      </div>
+      <figure id="datePhoto" class="agenda-photo" hidden>
+        <img id="dateImage" alt="">
+        <figcaption><a id="dateSource" target="_blank" rel="noopener">Fuente de la foto</a></figcaption>
+      </figure>
     </section>
   </div>
 </section><p role="alert" class="msg" id="error"></p></main>

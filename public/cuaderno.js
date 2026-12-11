@@ -1,4 +1,11 @@
+import { currentPosition } from './citas.js';
+
 const region = [4.83, -75.67];
+const views = {
+  colombia: [[4.25, -73.25], 5],
+  manizales: [[5.0689, -75.5174], 13],
+  eje: [region, 9],
+};
 const byId = id => document.getElementById(id);
 const hasPoint = ({lat, lon}) => Number.isFinite(lat) && Number.isFinite(lon)
   && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
@@ -20,13 +27,37 @@ function heartIcon() {
   });
 }
 
+export function busiestArea(plans, distance) {
+  let best = [];
+  let bestSpread = Infinity;
+  for (const origin of plans) {
+    const nearby = [];
+    let spread = 0;
+    for (const plan of plans) {
+      const meters = distance(origin, plan);
+      if (meters <= 18000) {
+        nearby.push(plan);
+        spread += meters;
+      }
+    }
+    if (nearby.length > best.length || (nearby.length === best.length && spread < bestSpread)) {
+      best = nearby;
+      bestSpread = spread;
+    }
+  }
+  return best;
+}
+
 export function createPlanMap(onOpenPlan) {
   const element = byId('plansMap');
   const status = byId('mapStatus');
   const fit = byId('allPins');
+  const locationButton = byId('myLocation');
+  const regionSelect = byId('mapRegion');
+  const feedback = byId('locationStatus');
   if (!window.L) {
     status.textContent = 'El mapa no está disponible en este momento.';
-    byId('region').disabled = true;
+    locationButton.disabled = regionSelect.disabled = true;
     return {update() {}, focus() {}};
   }
   let description = '';
@@ -38,8 +69,60 @@ export function createPlanMap(onOpenPlan) {
   const markers = new Map();
   const group = L.featureGroup().addTo(map);
   let previous;
-  byId('region').onclick = () => map.setView(region, 9);
-  fit.onclick = () => map.fitBounds(group.getBounds(), {padding: [40, 40], maxZoom: 15});
+  let preview, locationDot, locationRequest = 0;
+  let centered = false;
+  const selectView = () => {
+    centered = true;
+    locationRequest++;
+    locationButton.disabled = false;
+    feedback.hidden = true;
+  };
+  regionSelect.onchange = () => {
+    if (!regionSelect.value) return;
+    selectView();
+    map.setView(...views[regionSelect.value]);
+    regionSelect.value = '';
+  };
+  fit.onclick = () => {
+    selectView();
+    map.fitBounds(group.getBounds(), {padding: [40, 40], maxZoom: 15});
+  };
+  locationButton.onclick = async () => {
+    const request = ++locationRequest;
+    locationButton.disabled = true;
+    feedback.hidden = false;
+    feedback.textContent = 'Buscando tu ubicación…';
+    try {
+      const position = await currentPosition();
+      if (request !== locationRequest) return;
+      const coordinates = [position.latitude, position.longitude];
+      centered = true;
+      locationDot?.remove();
+      locationDot = L.circleMarker(coordinates, {
+        radius: 7, color: '#fffaf8', weight: 2, fillColor: '#532637', fillOpacity: 1,
+      }).bindTooltip('Tu ubicación').addTo(map);
+      map.setView(coordinates, 15);
+      feedback.textContent = 'Mapa centrado en tu ubicación.';
+    } catch (error) {
+      if (request === locationRequest) feedback.textContent = error.message;
+    } finally {
+      if (request === locationRequest) locationButton.disabled = false;
+    }
+  };
+
+  function planMarker(plan) {
+    const marker = L.marker([plan.lat, plan.lon], {icon: heartIcon(), title: plan.title, alt: plan.title});
+    const popup = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = plan.title;
+    const place = document.createElement('p');
+    place.textContent = plan.place || 'Ubicación elegida en el mapa';
+    const detail = document.createElement('button');
+    detail.textContent = 'Ver plan';
+    detail.onclick = () => onOpenPlan(plan);
+    popup.append(title, place, detail);
+    return marker.bindPopup(popup);
+  }
 
   return {
     update(plans) {
@@ -55,25 +138,28 @@ export function createPlanMap(onOpenPlan) {
       group.clearLayers();
       markers.clear();
       for (const plan of mapped) {
-        const marker = L.marker([plan.lat, plan.lon], {icon: heartIcon(), title: plan.title, alt: plan.title});
-        const popup = document.createElement('div');
-        const title = document.createElement('strong');
-        title.textContent = plan.title;
-        const place = document.createElement('p');
-        place.textContent = plan.place || 'Ubicación elegida en el mapa';
-        const detail = document.createElement('button');
-        detail.textContent = 'Ver plan';
-        detail.onclick = () => onOpenPlan(plan);
-        popup.append(title, place, detail);
-        marker.bindPopup(popup).addTo(group);
+        const marker = planMarker(plan).addTo(group);
         marker.getElement()?.setAttribute('aria-label', plan.title);
         markers.set(plan.id, marker);
       }
       fit.disabled = !mapped.length;
+      if (!centered && mapped.length) {
+        centered = true;
+        const area = busiestArea(mapped, (a, b) => map.distance([a.lat, a.lon], [b.lat, b.lon]));
+        const points = area.map(plan => [plan.lat, plan.lon]);
+        map.fitBounds(points, {padding: [42, 42], maxZoom: 13});
+      }
     },
-    focus(id) {
-      const marker = markers.get(id);
-      if (!marker) return;
+    focus(plan) {
+      if (!hasPoint(plan)) return;
+      selectView();
+      preview?.remove();
+      preview = null;
+      const marker = markers.get(plan.id) || (preview = planMarker(plan).addTo(map));
+      if (preview) marker.once('popupclose', () => {
+        marker.remove();
+        if (preview === marker) preview = null;
+      });
       element.scrollIntoView({block: 'nearest'});
       map.invalidateSize().setView(marker.getLatLng(), 15);
       marker.openPopup();
