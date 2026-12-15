@@ -1,3 +1,4 @@
+export { RoomLive } from './live.mjs';
 import { api } from './api.mjs';
 import {tick} from './surprises.mjs';
 import {celebrate} from './together.mjs';

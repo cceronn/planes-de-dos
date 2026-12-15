@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.cceronn.planesdedos",
+      "sha256_cert_fingerprints": [
+        "DE:E8:85:00:27:99:52:FA:E9:BA:90:89:93:43:5D:EC:79:7E:29:2A:F3:CD:72:D6:96:67:82:13:2F:AF:30:94"
+      ]
+    }
+  }
+]

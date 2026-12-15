@@ -1,4 +1,5 @@
-import {setupPush} from './avisos.js?v=5';
+import {liveSync} from './live.js';
+import {setupPush} from './avisos.js?v=6';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas3';
 
@@ -17,19 +18,26 @@ const agenda = createAgenda(detail);
 const photos = setupPhotos();
 function error(e){(modal.open?$('modalError'):$('error')).textContent=e.message}
 async function request(path,data){
- const r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
+ if(!navigator.onLine)throw Error('Sin conexión. Vuelve a intentarlo cuando tengas internet.');
+ const r=await fetch('/api/'+path,{method:data?'POST':'GET',...(!data && typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(12000)}:{}),headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
  const res=await r.json();if(!r.ok)throw Object.assign(new Error(res.error||'No se pudo completar.'),{status:r.status});return res;
 }
 function mode(){ $('forgot').hidden=true; $('authTitle').textContent=register?'Crear mi cuenta':'Iniciar sesión';$('enter').textContent=register?'Activar mi cuenta':'Entrar';$('switchAuth').textContent=register?'Ya tengo cuenta':'Activar mi cuenta';$('pass').autocomplete=register?'new-password':'current-password';$('codeLabel').hidden=!register;$('code').required=register;}
 mode();$('switchAuth').onclick=()=>{register=!register;mode()};
 $('authForm').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{await request(register?'register':'login',{name:$('username').value,password:$('pass').value,code:$('code').value});$('pass').value='';$('code').value='';register=false;mode();await refresh()}catch(e){if(!register&&e.status===401)$('forgot').hidden=false;error(e)}finally{$('enter').disabled=false}};
-async function refresh(){try{state=await request('state');offset=state.clock-Date.now();$('auth').hidden=true;$('board').hidden=false;showSignals(state);$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome();setupPush(request);
+let revision=0;
+async function refresh(){
+ const current=++revision;
+ try{
+ const next=await request('state');
+ if(current!==revision)return;
+ state=next;syncStatus();offset=state.clock-Date.now();$('auth').hidden=true;$('board').hidden=false;showSignals(state);$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome();setupPush(request);
  const url=new URL(location.href),id=url.searchParams.get('cita');
  if(id&&!welcome.open&&!modal.open&&state.giftSeen){
  url.searchParams.delete('cita');history.replaceState(null,'',url);
  const plan=state.plans.find(p=>p.id===id);if(plan&&Number.isFinite(plan.lat)&&Number.isFinite(plan.lon)){navigate('mapa');plansMap.focus(plan)}else if(plan)detail(plan);
  }
- }catch(e){if(e.status===401){state=null;welcome.close();$('auth').hidden=false;$('board').hidden=true;$('exit').hidden=true;photos.sync()}else throw e}}
+ }catch(e){if(current!==revision)return;if(e.status===401){state=null;syncStatus();document.querySelectorAll('dialog[open]').forEach(d=>d.close());welcome.close();$('auth').hidden=false;$('board').hidden=true;$('exit').hidden=true;photos.sync()}else throw e}}
 function showWelcome() {
  if (welcome.open || modal.open) return;
  const pendingMemory = state.plans.find(plan => plan.done && plan.completion_id &&
@@ -303,7 +311,8 @@ function updatePages(){
   for(const b of $('frames').querySelectorAll('button'))b.onclick=()=>detail(state.plans.find(p=>String(p.id)===b.dataset.id));
  }
 }
-function navigate(key){
+function navigate(key,record=true){
+ if(record&&key!==page)history.pushState({section:key},'',location.href);
  page=key;
  $('alerts').open=false;
  render();photos.sync();
@@ -313,7 +322,12 @@ function navigate(key){
 $('todoCount').onclick=()=>{completed=false;navigate('planes')};
 $('madeCount').onclick=()=>{completed=true;navigate('planes')};
 
-$('add').onclick=choosePlan;setInterval(()=>{if(state&&!modal.open&&!welcome.open&&!document.hidden)refresh().catch(error)},15000);
+$('add').onclick=choosePlan;const syncStatus=liveSync(refresh,()=>!!state);
+window.addEventListener('popstate',event=>{
+ if(!state)return;
+ const key=event.state?.section || 'inicio';
+ if(['inicio','mapa','planes','album'].includes(key))navigate(key,false);
+});
 
 
 let offset=0;

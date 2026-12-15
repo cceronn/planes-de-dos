@@ -3,7 +3,11 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
-  "triggers":{"crons":["* * * * *"]},
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
@@ -16,6 +20,22 @@
       "binding": "DB",
       "database_name": "planes-de-dos",
       "database_id": "57e35109-2276-4c08-b20f-83ea7d2af2cc"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIVE",
+        "class_name": "RoomLive"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "room-v1",
+      "new_sqlite_classes": [
+        "RoomLive"
+      ]
     }
   ]
 }

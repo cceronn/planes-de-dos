@@ -5,7 +5,7 @@ export async function setupPush(request){
  if(started)return;
  started=true;
  const btn=el('enablePush'),status=el('pushStatus');
- const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||document.referrer.startsWith('android-app://')||navigator.standalone;
  if(standalone)el('how').hidden=true;
  if(!registration||!('PushManager' in window)||!('Notification' in window)){
  status.textContent='Abre la app desde la pantalla de inicio. En iPhone necesitas iOS 16.4 o posterior.';return;
@@ -20,7 +20,9 @@ export async function setupPush(request){
  if(!await registration)throw Error('Recarga la página para instalar los avisos.');
  const manager=(await navigator.serviceWorker.ready).pushManager;
  sub=await manager.getSubscription();
- display(sub&& (await call('status')).active);
+ const enabled=sub && Notification.permission==='granted' && (await call('status')).active;
+ display(enabled);
+ if(sub && !enabled)status.textContent='Vuelve a activar los avisos para esta sesión.';
  btn.onclick=async()=>{
  btn.disabled=true;
  try{

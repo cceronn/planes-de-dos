@@ -1,0 +1,8 @@
+<resources>
+ <color name="plum">#512B81</color>
+ <style name="Launch" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:windowBackground">@color/plum</item>
+  <item name="android:statusBarColor">@color/plum</item>
+  <item name="android:navigationBarColor">@color/plum</item>
+ </style>
+</resources>

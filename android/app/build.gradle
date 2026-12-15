@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'com.cceronn.planesdedos'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.cceronn.planesdedos'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (System.getenv('PLANES_KEY')) {
+                storeFile file(System.getenv('PLANES_KEY'))
+                storePassword System.getenv('PLANES_PASSWORD')
+                keyAlias 'planes'
+                keyPassword System.getenv('PLANES_PASSWORD')
+            }
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release } }
+}
+dependencies { implementation 'androidx.browser:browser:1.8.0' }

@@ -1,3 +1,4 @@
+import {connect,invalidate} from './live.mjs';
 import {roulette} from './roulette.mjs';
 import {cards,change} from './surprises.mjs';
 import {manage,notify} from './push.mjs';
@@ -15,7 +16,9 @@ function fail(status,message){throw Object.assign(new Error(message),{status})}
 export async function api(req,env,ctx){
  const path=new URL(req.url).pathname.slice(5), now=Date.now();
  const sql=(q,...v)=>env.DB.prepare(q).bind(...v);
- const reply=(data,cookie)=>Response.json(data,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':cookie}:{})}});
+ let onChange;
+ const reply=(data,cookie)=>{onChange?.();return Response.json(data,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':cookie}:{})}});
+ };
  const post=req.method==='POST';
  if(!post && req.method!=='GET')fail(405,'Método inválido.');
  if(post && (req.headers.get('Origin')!==new URL(req.url).origin || !req.headers.get('Content-Type')?.startsWith('application/json')))fail(403,'Solicitud inválida.');
@@ -54,9 +57,11 @@ export async function api(req,env,ctx){
   return response;
  }
  const token=await hash((req.headers.get('Cookie')||'').match(/(?:^|; )plan_session=([a-f0-9]+)/)?.[1]||'');
- const me=await sql('SELECT a.* FROM sessions s JOIN accounts a ON a.name=s.name WHERE token=? AND expires>?',token,now).first();
+ const me=await sql('SELECT a.*,s.expires FROM sessions s JOIN accounts a ON a.name=s.name WHERE token=? AND expires>?',token,now).first();
  if(!me)fail(401,'Ingresa a tu cuenta.');
  const {room,name}=me;
+ if(!post && path==='live')return connect(req,env,me,token);
+ if(post && path!=='push')onChange=()=>ctx.waitUntil(invalidate(env,room,token,path==='logout').catch(()=>console.warn('Live unavailable')));
  if(path==='signals')return reply(await signals(env.DB,me,post?b:null,fail,ctx,new URL(req.url).origin));
  if(path==='roulette')return reply(await roulette(sql,me,post?b:null,fail,ctx,env.DB,new URL(req.url).origin));
  if(!post && path==='state'){
