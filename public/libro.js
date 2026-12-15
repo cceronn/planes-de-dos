@@ -3,7 +3,7 @@ export function install(state,request){
  function accountDialog(recover){
   const d=document.createElement('dialog')
   d.innerHTML='<form><h2>'+(recover?'Recuperar contraseña':'Cambiar usuario')+'</h2>'+
-   (recover?'<label>Usuario<input name="name" autocomplete="username" autocapitalize="none" required></label><label>Nueva contraseña<input required type="password" minlength="8" maxlength="128" autocomplete="new-password" name="password"></label>':
+   (recover?'<label>Usuario<input name="name" autocomplete="username" autocapitalize="none" required></label><label>Código privado de activación<input name="code" type="password" required autocomplete="off"></label><label>Nueva contraseña<input required type="password" minlength="8" maxlength="128" autocomplete="new-password" name="password"></label>':
    '<label>Nuevo usuario<input required name="next" maxlength="50" autocapitalize="none" autocomplete="off"></label><label>Confirma tu contraseña<input required type="password" name="current" autocomplete="current-password"></label>')+
    '<p role="status"></p><button>Guardar</button> <button type="button" class="alt">Cerrar</button></form>'
   document.body.append(d)
@@ -37,13 +37,13 @@ function openBook({members,plans}){
  const d=document.createElement('dialog')
  d.id='ourBook'
  d.innerHTML=`<style>
- #ourBook{background:#fff6ef;padding:14px;width:min(96vw,540px,59dvh);max-height:96dvh;text-align:center;border:none;border-radius:18px}
- #ourBook::backdrop{background:#2c0f21ca}
- #ourBook section{position:relative;perspective:1300px;margin:12px 5px;background:#632138;box-shadow:0 0 0 5px #702944,3px 4px #ecd5ae,6px 7px #8f5c4e,0 10px 24px #44152555}
+ #ourBook{background:linear-gradient(150deg,#f7edff,#e2cefa);color:#492465;padding:14px;width:min(96vw,540px,59dvh);max-height:96dvh;text-align:center;border:none;border-radius:18px}
+ #ourBook::backdrop{background:#190832db}
+ #ourBook section{position:relative;perspective:1300px;margin:12px 5px;background:#40205e;box-shadow:0 0 0 5px #532482,3px 4px #ecd5ae,6px 7px #9c77bf,0 10px 24px #31134a77}
  #ourBook canvas{display:block;width:100%;transform-origin:left;backface-visibility:hidden}
  #ourBook nav{display:flex;align-items:center;justify-content:space-between;gap:5px}
- #ourBook button{width:auto;padding:8px 13px;font-size:14px}
- </style><nav><button>Descargar PDF</button><button class="alt">Cerrar</button></nav>
+ #ourBook button{background:#663399;color:white;border:1px solid #9871bd;border-radius:22px;width:auto;padding:8px 13px;font-size:14px}
+ #ourBook button.alt{background:#fff7ff;color:#532482} #ourBook button:disabled{opacity:.4}</style><nav><button>Descargar PDF</button><button class="alt">Cerrar</button></nav>
  <section></section><nav><button aria-label="Anterior">←</button><span aria-live="polite"></span><button aria-label="Siguiente">→</button></nav><small role="status"></small>`
  document.body.append(d)
  const [download,close,prev,next]=d.querySelectorAll('button'),box=d.querySelector('section'),status=d.querySelector('small')
@@ -80,9 +80,13 @@ function openBook({members,plans}){
   const c=document.createElement('canvas')
   c.width=1000;c.height=1440
   const x=c.getContext('2d')
-  const wine='#782b46',gold='#edcd92'
-  x.fillStyle=cover?wine:'#fffaf0';x.fillRect(0,0,1000,1440)
-  x.strokeStyle=cover?gold:'#dbb89d'
+  const wine='#552279',gold='#ffdda9'
+  const paper=x.createLinearGradient(0,0,850,1440)
+  paper.addColorStop(0,cover?'#321456':'#eadbff')
+  paper.addColorStop(.48,cover?'#7741a5':'#fff9ff')
+  paper.addColorStop(1,cover?'#361253':'#f2e2ff')
+  x.fillStyle=paper;x.fillRect(0,0,1000,1440)
+  x.strokeStyle=cover?gold:'#bd94d6'
   for(const m of [32,43])x.strokeRect(m,m,1000-2*m,1440-2*m)
   const shade=x.createLinearGradient(0,0,95,0)
   shade.addColorStop(0,'#29102380');shade.addColorStop(.38,'#29102323');shade.addColorStop(1,'transparent')
@@ -91,9 +95,35 @@ function openBook({members,plans}){
    x.font=font;x.fillStyle=color;x.textAlign=left?'left':'center';x.fillText(t,left?80:500,y,840)
   }
   if(cover){
+   // Mirrored flowering vines around the dedication
+   for(const dx of [1,-1])for(const dy of [1,-1]){
+    x.save()
+    x.translate(dx<0?1000:0,dy<0?1440:0)
+    x.scale(dx,dy)
+    x.strokeStyle=gold;x.lineWidth=2
+    x.beginPath();x.moveTo(75,460);x.bezierCurveTo(95,165,175,105,446,76);x.stroke()
+    for(let k=0;k<16;k++){
+     const a=k*Math.PI/30
+     x.save();x.translate(445-366*Math.cos(a),445-366*Math.sin(a))
+     x.rotate(a+.65)
+     x.fillStyle=k%2?'#caa5ff':'#e7c8ff'
+     x.beginPath();x.ellipse(0,0,9,27,0,0,7);x.fill()
+     if(k%4===0){
+      x.translate(24,12)
+      for(let petal=0;petal<5;petal++){
+       x.rotate(Math.PI*2/5);x.fillStyle='#f9bfe1'
+       x.beginPath();x.ellipse(0,14,10,16,0,0,7);x.fill()
+      }
+      x.fillStyle=gold;x.beginPath();x.arc(0,0,7,0,7);x.fill()
+     }
+     x.restore()
+    }
+    x.restore()
+   }
    write('✧   ♡   ✧',490,'92px Georgia',gold)
    write(cover,722,'italic 98px Georgia','#fff4e2')
    write(members.join('  &  '),845,'45px Georgia',gold)
+   write('Contigo, una página más',1015,'italic 38px Georgia','#fbd5ef')
    write('—   ♥   —',1190,'38px Georgia',gold)
   }else{
    write(p.title,121,'bold 54px Georgia')
@@ -104,10 +134,23 @@ function openBook({members,plans}){
     const img=new Image()
     img.src='/api/memory-photo?'+new URLSearchParams({plan:p.id,author:m.author})
     await img.decode()
-    const w=850/photos.length,s=Math.min((w-18)/img.width,465/img.height)
-    x.drawImage(img,75+w*(j+.5)-img.width*s/2,455-img.height*s/2,img.width*s,img.height*s)
+    const w=850/photos.length,s=Math.min((w-60)/img.width,424/img.height)
+    const iw=img.width*s,ih=img.height*s
+    x.save()
+    x.translate(75+w*(j+.5),450)
+    x.shadowColor='#49256855';x.shadowBlur=18;x.shadowOffsetY=10
+    x.fillStyle='#fffdf9';x.fillRect(-iw/2-21,-ih/2-21,iw+42,ih+49)
+    x.shadowColor='transparent'
+    for(const [pad,color,width] of [[21,'#764592',5],[15,'#dcb170',3],[5,'#c5a0e4',5]]){
+     x.strokeStyle=color;x.lineWidth=width
+     x.strokeRect(-iw/2-pad,-ih/2-pad,iw+2*pad,ih+2*pad+7)
+    }
+    x.drawImage(img,-iw/2,-ih/2,iw,ih)
+    x.fillStyle=wine;x.beginPath();x.arc(0,ih/2+20,22,0,7);x.fill()
+    x.font='26px Georgia';x.textAlign='center';x.fillStyle='#ffdaed';x.fillText('♥',0,ih/2+29)
+    x.restore()
    }
-   lines.forEach(({name,line},k)=>write(name||line,760+k*43,name?'bold italic 37px Georgia':'34px Georgia',name?wine:'#432f33',true))
+   lines.forEach(({name,line},k)=>write(name||line,760+k*43,name?'bold italic 37px Georgia':'34px Georgia',name?wine:'#362046',true))
    write('♡   '+i,1375,'28px Georgia')
   }
   return c
