@@ -167,7 +167,7 @@ body:has(#auth:not([hidden])) header b span {
   </div>
   <div class="board-layout">
     <section class="journal-panel" aria-label="Lista de planes">
-      <div class="tabs"><button class="alt" id="pending">Pendientes</button><button class="alt" id="done">Realizados</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button id="bookOpen">♡ Nuestro álbum</button><button class="link" id="changePass">Cambiar contraseña</button></div><div class="tabs"><button class="alt" id="pending">Pendientes</button><button class="alt" id="done">Realizados</button></div>
       <div id="list" class="plan-list"></div>
     </section>
     <section class="journal-panel map-panel" aria-labelledby="mapTitle">

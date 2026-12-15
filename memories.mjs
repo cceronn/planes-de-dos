@@ -19,10 +19,14 @@ export async function saveMemory(db, room, name, body, complete, fail) {
   const { id, version } = body;
   if (typeof id !== 'string' || !Number.isInteger(version)) fail(400, 'Plan inválido.');
   if (complete) {
+    const day=body.realized;
+    const today=new Date(Date.now()-18000000).toISOString().slice(0,10);
+    if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day))||
+       new Date(day).toISOString().slice(0,10)!==day||day>today) fail(400,'Revisa la fecha de realización.');
     const completion = crypto.randomUUID();
     const results = await db.batch([
-      db.prepare('UPDATE plans SET done=1, version=version+1, completion_id=? WHERE id=? AND room=? AND version=? AND done=0')
-        .bind(completion, id, room, version),
+      db.prepare('UPDATE plans SET realized=?,done=1, version=version+1, completion_id=? WHERE id=? AND room=? AND version=? AND done=0')
+        .bind(day, completion, id, room, version),
       db.prepare(`INSERT INTO memories(completion_id,plan_id,author,felt,liked,disliked,improve,photo)
         SELECT completion_id,id,?,?,?,?,?,? FROM plans WHERE id=? AND room=? AND completion_id=?`)
         .bind(name, ...fields, photo, id, room, completion)

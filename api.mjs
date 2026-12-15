@@ -43,7 +43,7 @@ export async function api(req,env){
  if(!post && path==='state'){
   const [members, plans, memories] = await env.DB.batch([
    sql('SELECT name FROM accounts WHERE room=?',room),
-   sql('SELECT id,title,details,place,lat,lon,day,done,version,author,completion_id FROM plans WHERE room=? ORDER BY rowid DESC',room),
+   sql('SELECT id,title,details,place,lat,lon,day,done,version,author,realized,completion_id FROM plans WHERE room=? ORDER BY rowid DESC',room),
    sql(`SELECT m.plan_id,m.author,m.felt,m.liked,m.disliked,m.improve,(m.photo IS NOT NULL) AS has_photo
         FROM memories m JOIN plans p ON p.completion_id=m.completion_id WHERE p.room=? AND p.done=1`,room)
   ]);
@@ -65,6 +65,21 @@ export async function api(req,env){
   }});
  }
  if(!post)fail(405,'Método inválido.');
+ if(path==='password'){
+  const {current,next}=b;
+  if(typeof current!=='string'||typeof next!=='string'||next.trim().length<8||next.length>128||next===current)
+   fail(400,'Usa una contraseña distinta de 8 a 128 caracteres.');
+  const tries=await sql('INSERT INTO attempts VALUES(?,1) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n','change:'+name+':'+Math.floor(now/600000)).first();
+  if(tries.n>10)fail(429,'Espera diez minutos para volver a intentarlo.');
+  if(await password(current,me.salt)!==me.digest)fail(400,'Contraseña actual incorrecta.');
+  const salt=random(),digest=await password(next,salt);
+  const [updated]=await env.DB.batch([
+   sql('UPDATE accounts SET salt=?,digest=? WHERE name=? AND digest=?',salt,digest,name,me.digest),
+   sql('DELETE FROM sessions WHERE name=? AND token<>? AND EXISTS(SELECT 1 FROM accounts WHERE name=? AND digest=?)',name,token,name,digest)
+  ]);
+  if(!updated.meta.changes)fail(409,'Vuelve a iniciar sesión.');
+  return reply({ok:true});
+ }
  if(path==='logout'){await sql('DELETE FROM sessions WHERE token=?',token).run();return reply({ok:true},'plan_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0')}
  if(path==='gift-seen'){
   await sql('UPDATE accounts SET gift_seen=1 WHERE name=?',name).run();
