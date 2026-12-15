@@ -3,3 +3,8 @@
   Content-Disposition: attachment; filename="PlanesDeDos.apk"
   Cache-Control: no-store
   X-Content-Type-Options: nosniff
+
+/descargas/version.json
+  Cache-Control: no-store
+/sw.js
+  Cache-Control: no-cache

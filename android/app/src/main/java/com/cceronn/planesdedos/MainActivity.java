@@ -55,6 +55,13 @@ public final class MainActivity extends Activity {
         Uri link=getIntent().getData();
         if (link!=null && "https".equals(link.getScheme()) && SITE.getAuthority().equals(link.getAuthority())
                 && "/".equals(link.getPath())) target=link;
+        try {
+            int build=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
+            Uri.Builder launch=SITE.buildUpon().appendQueryParameter("androidBuild",Integer.toString(build));
+            String cita=target.getQueryParameter("cita");
+            if(cita!=null) launch.appendQueryParameter("cita",cita);
+            target=launch.fragment(target.getFragment()).build();
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
                 && !getPreferences(MODE_PRIVATE).getBoolean("asked", false)) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("asked",true).apply();

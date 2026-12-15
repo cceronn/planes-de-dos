@@ -76,7 +76,7 @@ export async function api(req,env,ctx){
    if(!byPlan.has(memory.plan_id))byPlan.set(memory.plan_id,[]);
    byPlan.get(memory.plan_id).push(memory);
   }
-  return reply({name,slot:me.slot,surprises:await cards(sql,me),clock:Date.now(),giftSeen:!!me.gift_seen,members:members.results.map(a=>a.name),
+  return reply({name,sessionExpires:me.expires,slot:me.slot,surprises:await cards(sql,me),clock:Date.now(),giftSeen:!!me.gift_seen,members:members.results.map(a=>a.name),
    plans:plans.results.map(plan=>({...plan,memories:byPlan.get(plan.id) || []}))});
  }
  if(!post && path==='memory-photo'){

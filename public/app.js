@@ -1,4 +1,9 @@
-import {liveSync} from './live.js';
+import {liveSync} from './live.js?v=3';
+import {snapshot,clearLocal} from './offline.js';
+import {installUpdates} from './android-update.js';
+try{installUpdates()}catch{}
+const authBus=typeof BroadcastChannel==='function'?new BroadcastChannel('dos-session'):null;
+authBus?.addEventListener('message',()=>location.reload());
 import {setupPush} from './avisos.js?v=7';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas3';
@@ -24,20 +29,20 @@ async function request(path,data){
 }
 function mode(){ $('forgot').hidden=true; $('authTitle').textContent=register?'Crear mi cuenta':'Iniciar sesión';$('enter').textContent=register?'Activar mi cuenta':'Entrar';$('switchAuth').textContent=register?'Ya tengo cuenta':'Activar mi cuenta';$('pass').autocomplete=register?'new-password':'current-password';$('codeLabel').hidden=!register;$('code').required=register;}
 mode();$('switchAuth').onclick=()=>{register=!register;mode()};
-$('authForm').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{await request(register?'register':'login',{name:$('username').value,password:$('pass').value,code:$('code').value});$('pass').value='';$('code').value='';register=false;mode();await refresh()}catch(e){if(!register&&e.status===401)$('forgot').hidden=false;error(e)}finally{$('enter').disabled=false}};
+$('authForm').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{await request(register?'register':'login',{name:$('username').value,password:$('pass').value,code:$('code').value});authBus?.postMessage('login');$('pass').value='';$('code').value='';register=false;mode();await refresh()}catch(e){if(!register&&e.status===401)$('forgot').hidden=false;error(e)}finally{$('enter').disabled=false}};
 let revision=0;
 async function refresh(){
  const current=++revision;
  try{
  const next=await request('state');
  if(current!==revision)return;
- state=next;syncStatus();offset=state.clock-Date.now();$('auth').hidden=true;$('board').hidden=false;showSignals(state);$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome();setupPush(request);
+ state=next;snapshot(next);syncStatus();offset=state.clock-Date.now();$('auth').hidden=true;$('board').hidden=false;showSignals(state);$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome();setupPush(request);
  const url=new URL(location.href),id=url.searchParams.get('cita');
  if(id&&!welcome.open&&!modal.open&&state.giftSeen){
  url.searchParams.delete('cita');history.replaceState(null,'',url);
  const plan=state.plans.find(p=>p.id===id);if(plan&&Number.isFinite(plan.lat)&&Number.isFinite(plan.lon)){navigate('mapa');plansMap.focus(plan)}else if(plan)detail(plan);
  }
- }catch(e){if(current!==revision)return;if(e.status===401){state=null;syncStatus();document.querySelectorAll('dialog[open]').forEach(d=>d.close());welcome.close();$('auth').hidden=false;$('board').hidden=true;$('exit').hidden=true;photos.sync()}else throw e}}
+ }catch(e){if(current!==revision)return;if(e.status===401){clearLocal();state=null;syncStatus();document.querySelectorAll('dialog[open]').forEach(d=>d.close());welcome.close();$('auth').hidden=false;$('board').hidden=true;$('exit').hidden=true;photos.sync()}else throw e}}
 function showWelcome() {
  if (welcome.open || modal.open) return;
  const pendingMemory = state.plans.find(plan => plan.done && plan.completion_id &&
@@ -130,7 +135,7 @@ function render(){
  for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Realizados']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}
  $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><h3>'+(p.surprise?'🎁 Cita sorpresa · ':'')+esc(p.title)+'</h3>'+albumCover(p)+'<p>'+esc(p.details.slice(0,85)||(p.place||Number.isFinite(p.lat)?'Ver ubicación':'Lugar por definir'))+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
 $('list').onclick=e=>{const id=e.target.closest('[data-plan]')?.dataset.plan;if(id)detail(state.plans.find(p=>p.id===id))};
-$('exit').onclick=async()=>{try{await request('logout',{});location.reload()}catch(e){error(e)}};
+$('exit').onclick=async()=>{try{await request('logout',{});revision++;state=null;syncStatus();await clearLocal();authBus?.postMessage('logout');location.reload()}catch(e){error(e)}};
 
 
 function show(title,body){routeRequest?.abort();picker?.destroy();picker=null;$('modalTitle').textContent=title;$('content').innerHTML=body;$('modalError').textContent='';if(!modal.open)modal.showModal()}
@@ -407,6 +412,9 @@ async function openGift(s,btn){
  }catch(e){error(e)}finally{btn.disabled=false}
 }
 
-refresh().catch(error);
+refresh().catch(e=>{
+ if(!e.status && navigator.serviceWorker?.controller)location.replace('/offline');
+ else error(e)
+});
 
 import {setupSignals} from './signals.js?v=2';

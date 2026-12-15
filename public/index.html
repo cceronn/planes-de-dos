@@ -179,7 +179,8 @@ body:has(#auth:not([hidden])) header b span {
 <span>Descargar para Android<small>APK · Última versión</small></span></a>
 <p>Te avisaremos cuando tu pareja cree o complete un plan o añada un recuerdo. Los detalles quedan dentro de la app.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="enablePush" disabled>Activar avisos</button></div>
-<p id="pushStatus" role="status"></p></details>
+<div style="padding:12px 0"><label><input style="width:auto" type="checkbox" id="localOpt"> Leer sin conexión en este dispositivo</label>
+<small style="display:block">Guarda planes, textos y hasta 12 fotos durante 7 días desde la última sincronización. Cualquiera con acceso al navegador podrá verlos. Desactiva esta opción para borrarlos.</small><p id="localStatus" role="status"></p></div><p id="pushStatus" role="status"></p></details>
 <div class="board-layout">
     <section class="journal-panel" aria-label="Lista de planes">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button id="bookOpen">♡ Nuestro álbum</button><button class="link" id="changePass">Cambiar usuario</button></div><div class="tabs"><button class="alt" id="pending">Pendientes</button><button class="alt" id="done">Realizados</button></div>
@@ -264,4 +265,4 @@ body:has(#auth:not([hidden])) header b span {
   }
 </script>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="/app.js?v=live2"></script></html>
+<script type="module" src="/app.js?v=live3"></script></html>
