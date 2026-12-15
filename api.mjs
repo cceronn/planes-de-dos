@@ -1,3 +1,4 @@
+import {cards,change} from './surprises.mjs';
 import {manage,notify} from './push.mjs';
 import { saveMemory } from './memories.mjs';
 
@@ -58,7 +59,7 @@ export async function api(req,env,ctx){
  if(!post && path==='state'){
   const [members, plans, memories] = await env.DB.batch([
    sql('SELECT name FROM accounts WHERE room=?',room),
-   sql('SELECT id,title,details,place,lat,lon,day,done,version,author,realized,completion_id FROM plans WHERE room=? ORDER BY rowid DESC',room),
+   sql('SELECT id,title,details,place,lat,lon,day,done,version,author,realized,completion_id,surprise,letter FROM plans WHERE room=? ORDER BY rowid DESC',room),
    sql(`SELECT m.rowid AS sequence,m.plan_id,m.author,m.felt,m.liked,m.disliked,m.improve,(m.photo IS NOT NULL) AS has_photo
         FROM memories m JOIN plans p ON p.completion_id=m.completion_id WHERE p.room=? AND p.done=1 ORDER BY m.rowid ASC`,room)
   ]);
@@ -67,7 +68,7 @@ export async function api(req,env,ctx){
    if(!byPlan.has(memory.plan_id))byPlan.set(memory.plan_id,[]);
    byPlan.get(memory.plan_id).push(memory);
   }
-  return reply({name,giftSeen:!!me.gift_seen,members:members.results.map(a=>a.name),
+  return reply({name,surprises:await cards(sql,me),clock:Date.now(),giftSeen:!!me.gift_seen,members:members.results.map(a=>a.name),
    plans:plans.results.map(plan=>({...plan,memories:byPlan.get(plan.id) || []}))});
  }
  if(!post && path==='memory-photo'){
@@ -98,6 +99,7 @@ export async function api(req,env,ctx){
   return reply({ok:true});
  }
 
+ if(path==='surprise')return reply(await change(env.DB,sql,me,b,new URL(req.url).origin,fail,ctx));
  if(path==='push')return reply(await manage(env.DB,token,b,new URL(req.url).origin,fail));
  const success=(id=b.id)=>{
   const event=path==='save'&&!b.id?'create':path;
@@ -108,7 +110,7 @@ export async function api(req,env,ctx){
  };
  if(path==='save'){
   const field=(k,max)=>{const v=String(b[k]??'').trim();if(v.length>max)fail(400,'Un campo supera el límite.');return v};
-  const title=field('title',120), details=field('details',3000), place=field('place',200), day=field('day',10);
+  const title=field('title',120), details=field('details',4500), place=field('place',200), day=field('day',10);
   let {lat=null,lon=null}=b;
   if(!title || (day&&!/^\d{4}-\d{2}-\d{2}$/.test(day)) || (lat!==null||lon!==null)&&(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180))fail(400,'Revisa el título, la fecha y las coordenadas.');
   const data=[title,details,place,lat,lon,day];

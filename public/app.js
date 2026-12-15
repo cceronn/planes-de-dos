@@ -22,7 +22,7 @@ async function request(path,data){
 function mode(){ $('forgot').hidden=true; $('authTitle').textContent=register?'Crear mi cuenta':'Iniciar sesión';$('enter').textContent=register?'Activar mi cuenta':'Entrar';$('switchAuth').textContent=register?'Ya tengo cuenta':'Activar mi cuenta';$('pass').autocomplete=register?'new-password':'current-password';$('codeLabel').hidden=!register;$('code').required=register;}
 mode();$('switchAuth').onclick=()=>{register=!register;mode()};
 $('authForm').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{await request(register?'register':'login',{name:$('username').value,password:$('pass').value,code:$('code').value});$('pass').value='';$('code').value='';register=false;mode();await refresh()}catch(e){if(!register&&e.status===401)$('forgot').hidden=false;error(e)}finally{$('enter').disabled=false}};
-async function refresh(){try{state=await request('state');$('auth').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome();setupPush(request);
+async function refresh(){try{state=await request('state');offset=state.clock-Date.now();$('auth').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome();setupPush(request);
  const url=new URL(location.href),id=url.searchParams.get('cita');
  if(id&&!welcome.open&&!modal.open&&state.giftSeen){
  url.searchParams.delete('cita');history.replaceState(null,'',url);
@@ -115,7 +115,7 @@ function render(){
  agenda.update(state.plans);
  const items=state.plans.filter(p=>!!p.done===completed);if(completed)items.sort(chronological);$('members').textContent=state.members.join(' · ');
  for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Realizados']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}
- $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><h3>'+esc(p.title)+'</h3>'+albumCover(p)+'<p>'+esc(p.details.slice(0,85)||(p.place||Number.isFinite(p.lat)?'Ver ubicación':'Lugar por definir'))+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
+ $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><h3>'+(p.surprise?'🎁 Cita sorpresa · ':'')+esc(p.title)+'</h3>'+albumCover(p)+'<p>'+esc(p.details.slice(0,85)||(p.place||Number.isFinite(p.lat)?'Ver ubicación':'Lugar por definir'))+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
 $('list').onclick=e=>{const id=e.target.closest('[data-plan]')?.dataset.plan;if(id)detail(state.plans.find(p=>p.id===id))};
 $('exit').onclick=async()=>{try{await request('logout',{});location.reload()}catch(e){error(e)}};
 
@@ -126,6 +126,7 @@ modal.addEventListener('close',()=>{if(!modal.open){routeRequest?.abort();picker
 function detail(plan) {
  const pinned = Number.isFinite(plan.lat) && Number.isFinite(plan.lon);
  show(plan.title, `
+  ${plan.surprise?'<strong>🎁 Cita sorpresa</strong>'+letterBlock(plan):''}
   <dl class="plan-facts">
    <div><dt>Estado</dt><dd>${plan.done ? 'Realizado' : 'Pendiente'}</dd></div>
    <div><dt>Creado por</dt><dd>${esc(plan.author)}</dd></div>
@@ -180,16 +181,16 @@ async function vector(s){
  if(!model)model=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js').then(async m=>{m.env.allowLocalModels=false;return m.pipeline('feature-extraction','Xenova/paraphrase-multilingual-MiniLM-L12-v2',{dtype:'q8',device:'wasm'})});
  if(!vectors.has(s)){const v=await (await model)(s,{pooling:'mean',normalize:true});vectors.set(s,v.data)}return vectors.get(s);
 }
-function editor(p={},initial={}){const v={...p,...initial};show(p.id?'Editar plan':'Nuevo plan','<form id="planForm"><label>¿Qué quieren hacer?<input required maxlength="120" id="title" placeholder="Ver una película juntos" value="'+esc(v.title)+'"></label><div id="similar"></div><label>Notas<textarea maxlength="3000" id="notes">'+esc(v.details)+'</textarea></label><fieldset class="location-picker"><legend>Lugar</legend><label class="sr-only" for="place">Nombre o dirección</label><input maxlength="200" id="place" value="'+esc(editablePlace(v.place))+'" placeholder="Nombre o dirección y ciudad"><div class="actions location-actions"><button type="button" class="alt" id="lookup">Buscar en el mapa</button><button type="button" class="alt" id="clearPin" hidden>Quitar pin</button></div><p id="results" role="status"></p><div id="matches"></div><small class="place-credit">Búsqueda de lugares en <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small><div id="pickerMap" class="romantic-map" role="region" aria-label="Mapa para elegir la ubicación"></div><p class="quiet" id="pinHelp">Toca el mapa o arrastra el corazón para ajustar el punto.</p><details><summary>Ingresar coordenadas</summary><div class="split"><label>Latitud<input type="number" step="any" min="-90" max="90" id="lat" value="'+esc(v.lat)+'"></label><label>Longitud<input type="number" step="any" min="-180" max="180" id="lon" value="'+esc(v.lon)+'"></label></div></details></fieldset><button>Guardar plan</button></form>');
+function editor(p={},initial={},secret=false){const v={...p,...initial};show(p.id?'Editar plan':'Nuevo plan','<form id="planForm"><label>¿Qué quieren hacer?<input required maxlength="120" id="title" placeholder="Ver una película juntos" value="'+esc(v.title)+'"></label><div id="similar"></div><label>Notas<textarea maxlength="4500" id="notes">'+esc(v.details)+'</textarea></label><fieldset class="location-picker"><legend>Lugar</legend><label class="sr-only" for="place">Nombre o dirección</label><input maxlength="200" id="place" value="'+esc(editablePlace(v.place))+'" placeholder="Nombre o dirección y ciudad"><div class="actions location-actions"><button type="button" class="alt" id="lookup">Buscar en el mapa</button><button type="button" class="alt" id="clearPin" hidden>Quitar pin</button></div><p id="results" role="status"></p><div id="matches"></div><small class="place-credit">Búsqueda de lugares en <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small><div id="pickerMap" class="romantic-map" role="region" aria-label="Mapa para elegir la ubicación"></div><p class="quiet" id="pinHelp">Toca el mapa o arrastra el corazón para ajustar el punto.</p><details><summary>Ingresar coordenadas</summary><div class="split"><label>Latitud<input type="number" step="any" min="-90" max="90" id="lat" value="'+esc(v.lat)+'"></label><label>Longitud<input type="number" step="any" min="-180" max="180" id="lon" value="'+esc(v.lon)+'"></label></div></details></fieldset><button>Guardar plan</button></form>');
  const draft=()=>({title:$('title').value,details:$('notes').value,place:picker?.savedValue() ?? $('place').value,lat:$('lat').value===''?null:Number($('lat').value),lon:$('lon').value===''?null:Number($('lon').value),day:p.day || ''});
  const candidates=state.plans.filter(x=>!x.done&&x.id!==p.id), panel=$('similar');let seq=0;
  function suggest(x){panel.innerHTML='<div class="notice"><p>¿Es la misma salida que <b>'+esc(x.title)+'</b>? Si son dos planes distintos, puedes añadir la película, la fecha o el lugar.</p><button type="button" class="alt" id="inspect">Ver plan</button> <button type="button" class="alt" id="merge">Combinar</button> <button type="button" class="link" id="separate">Mantener separados</button><p hidden class="details" id="peek"></p></div>';
  $('inspect').onclick=()=>{$('peek').hidden=false;$('peek').textContent=[x.details].filter(Boolean).join('\n')||'Sin detalles adicionales.'};$('separate').onclick=()=>{seq++;panel.innerHTML=''};$('merge').onclick=()=>{const d=draft();editor(x,{title:x.title,details:[x.details,d.title!==x.title?d.title:'',d.details].filter(Boolean).join('\n'),place:x.place||d.place,lat:x.lat??d.lat,lon:x.lon??d.lon})}}
  async function compare(){const i=++seq,s=$('title').value.trim();panel.innerHTML='';if(p.id||s.length<3||!candidates.length)return;const words=norm(s),match=candidates.find(x=>{const a=norm(x.title);return a.length&&words.length&&words.filter(w=>a.includes(w)).length/Math.min(words.length,a.length)>=0.65});if(match){suggest(match);return}
  panel.innerHTML='<button type="button" class="link" id="ai">Buscar planes parecidos con IA</button>';$('ai').onclick=async()=>{panel.textContent='Cargando el modelo de IA en este dispositivo…';try{const a=await vector(s);let best,score=.66;for(const x of candidates){if(i!==seq||!panel.isConnected)return;const b=await vector(x.title);const val=a.reduce((n,t,j)=>n+t*b[j],0);if(val>score){score=val;best=x}}if(i===seq&&panel.isConnected){if(best)suggest(best);else panel.textContent='No se encontraron planes similares.'}}catch{if(i===seq)panel.textContent='La IA no está disponible. Puedes guardar el plan.'}}}
- $('title').oninput=compare;
+ if(secret)secretFields();else $('title').oninput=compare;
  picker=setupLocationPicker(v.place);
- $('planForm').onsubmit=e=>{e.preventDefault();if(picker?.isSearching()){error(Error('Espera a que termine la búsqueda del lugar.'));return}const d=draft();if((d.lat===null)!==(d.lon===null)){error(Error('Ingresa ambas coordenadas.'));return}action('save',{...d,id:p.id,version:p.version})};}
+ $('planForm').onsubmit=e=>{e.preventDefault();if(picker?.isSearching()){error(Error('Espera a que termine la búsqueda del lugar.'));return}const d=draft();if((d.lat===null)!==(d.lon===null)){error(Error('Ingresa ambas coordenadas.'));return}if(secret)return saveSecret(d);action('save',{...d,id:p.id,version:p.version})};}
 const board=$('board'), layout=board.querySelector('.board-layout');
 const listPanel=$('list').closest('section'), mapPanel=board.querySelector('.map-panel');
 const nextPanel=board.querySelector('.next-plan'), gallery=$('boardPhotos');
@@ -252,6 +253,7 @@ function updatePages(){
  layout.dataset.page=page;
  $('boardTitle').textContent=titles[page];
  gallery.hidden=home.hidden=page!=='inicio';
+ drawGifts();
  mapPanel.hidden=page!=='mapa';
  nextPanel.hidden=listPanel.hidden=page!=='planes';
  album.hidden=page!=='album';
@@ -267,7 +269,7 @@ function updatePages(){
   lastAlbum=signature;
   $('frames').innerHTML=done.map(p=>{
    const photo=p.memories?.find(m=>m.has_photo);
-   return '<button data-id="'+esc(p.id)+'">'+(photo?memoryImage(p,photo):'<span>♡</span>')+esc(p.title)+'</button>';
+   return '<button '+(p.surprise?'class="giftFrame"':'')+' data-id="'+esc(p.id)+'">'+(photo?memoryImage(p,photo):'<span>♡</span>')+(p.surprise?'<small>🎁 Cita sorpresa</small>':'')+esc(p.title)+'</button>';
   }).join('')||'<p>Aquí aparecerán los recuerdos de sus citas realizadas.</p>';
   for(const b of $('frames').querySelectorAll('button'))b.onclick=()=>detail(state.plans.find(p=>String(p.id)===b.dataset.id));
  }
@@ -282,6 +284,84 @@ function navigate(key){
 $('todoCount').onclick=()=>{completed=false;navigate('planes')};
 $('madeCount').onclick=()=>{completed=true;navigate('planes')};
 
-$('add').onclick=()=>editor();refresh().catch(error);setInterval(()=>{if(state&&!modal.open&&!welcome.open&&!document.hidden)refresh().catch(error)},15000);
+$('add').onclick=choosePlan;setInterval(()=>{if(state&&!modal.open&&!welcome.open&&!document.hidden)refresh().catch(error)},15000);
 
 
+let offset=0;
+const gifts=document.createElement('div');
+home.prepend(gifts);
+const nowGift=()=>Date.now()+offset;
+const when=t=>new Date(t).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'long',timeStyle:'short'});
+const localTime=t=>new Date(t-18000000).toISOString().slice(0,16);
+const inputTime=()=>Date.parse($('unlock').value+':00-05:00');
+const dateField=t=>'<label>Revelación · hora de Colombia<input id="unlock" type="datetime-local" required min="'+localTime(nowGift()+60000)+'" value="'+(t?localTime(t):'')+'"></label><small>La fecha de la cita la acuerdan después.</small>';
+const letterBlock=p=>p.letter?'<details class="loveLetter"><summary>💌 Carta para ti</summary><p>'+esc(p.letter)+'</p></details>':'';
+function choosePlan(){
+ const busy=state.surprises.some(s=>s.mine);
+ show('¿Qué quieres preparar?', '<div class="giftChoices"><button id="normal">♡ Plan normal</button><button id="secret" '+(busy?'disabled':'')+'>🎁 Cita sorpresa</button>'+(busy?'<p>Ya tienes una sorpresa sin abrir. Puedes verla en Inicio.</p>':'')+'</div>');
+ $('normal').onclick=()=>editor();
+ $('secret').onclick=()=>editor({},{},true);
+}
+function secretFields(){
+ $('modalTitle').textContent='Una sorpresa para mi amor';
+ $('notes').maxLength=3000;
+ const form=$('planForm'),save=form.lastElementChild;
+ form.querySelector('legend').textContent='Destino secreto';
+ form.querySelector('label').firstChild.textContent='Nombre secreto de la cita';
+ form.insertAdjacentHTML('afterbegin','<strong>🔒 Solo tú lo verás hasta que se abra</strong>');
+ save.insertAdjacentHTML('beforebegin','<label>Carta opcional para la apertura<textarea id="letter" maxlength="3000"></textarea></label><hr><strong>Visible desde ahora</strong><label>Mensaje romántico<textarea id="message" maxlength="600"></textarea></label><label>Código de vestimenta<input id="dress" maxlength="300" placeholder="Algo cómodo y tus tenis favoritos"></label><label>Qué llevar<input id="bring" maxlength="300"></label>'+dateField());
+ save.textContent='Guardar y avisar a mi amor';
+}
+async function saveSecret(d){
+ await action('surprise',{...d,op:'create',reveal:inputTime(),letter:$('letter').value,message:$('message').value,dress:$('dress').value,bring:$('bring').value});
+ if(!modal.open)navigate('inicio');
+}
+function drawGifts(){
+ gifts.hidden=!state.surprises.length;
+ gifts.innerHTML=state.surprises.map((s,i)=>'<section class="wrapped"><div aria-hidden="true">🎁</div><h3>'+(s.mine?'Tu regalo para dos':'Hay una sorpresa para ti')+'</h3><small>Preparada por '+esc(s.name)+'</small>'+
+ (s.message?'<p><i>'+esc(s.message)+'</i></p>':'')+
+ (s.dress?'<p><b>Vestimenta</b> · '+esc(s.dress)+'</p>':'')+
+ (s.bring?'<p><b>Qué llevar</b> · '+esc(s.bring)+'</p>':'')+
+ '<p>📍 Destino secreto</p><strong data-time="'+i+'"></strong><small>'+when(s.reveal)+' · Colombia</small><button data-gift="'+i+'"></button></section>').join('');
+ gifts.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+  const s=state.surprises[btn.dataset.gift];
+  if(s.mine)manageGift(s);else openGift(s,btn);
+ });
+ countdown();
+}
+function countdown(){
+ if(!state||home.hidden&&page!=='inicio')return;
+ gifts.querySelectorAll('[data-time]').forEach(el=>{
+  const s=state.surprises[el.dataset.time],btn=el.parentElement.querySelector('button');
+  if(!s)return;
+  const n=Math.max(0,Math.ceil((s.reveal-nowGift())/1000));
+  el.textContent=n?Math.floor(n/86400)+' días · '+[Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':'):(s.mine?'Esperando que tu amor la abra':'¡Llegó el momento!');
+  btn.hidden=!!n&&!s.mine;
+  btn.textContent=s.mine?'Ver mi sorpresa':'Abrir mi sorpresa';
+ });
+}
+setInterval(countdown,1000);
+function manageGift(s){
+ const locked=s.reveal>nowGift();
+ show(s.title,'<div class="giftChoices"><p>'+esc(s.details)+'</p><b>📍 '+esc(editablePlace(s.place)||'Pin elegido')+'</b>'+(s.lat!=null?'<small>'+s.lat+', '+s.lon+'</small>':'')+letterBlock(s)+(locked?'<form id="moveGift">'+dateField(s.reveal)+'<button>Cambiar revelación</button></form><button id="early">Revelar ahora</button><button class="alt" id="cancelGift">Cancelar sorpresa</button>':'<p>Tu amor ya puede abrirla.</p>')+'</div>');
+ if(!locked)return;
+ $('moveGift').onsubmit=e=>{e.preventDefault();action('surprise',{op:'move',id:s.id,reveal:inputTime()})};
+ $('early').onclick=()=>{if(confirm('¿Permitir que tu amor abra el regalo ahora?'))action('surprise',{op:'early',id:s.id})};
+ $('cancelGift').onclick=()=>{if(confirm('¿Eliminar esta sorpresa y avisar a tu amor?'))action('surprise',{op:'cancel',id:s.id})};
+}
+async function openGift(s,btn){
+ btn.disabled=true;
+ try{
+  await request('surprise',{op:'open',id:s.id});
+  show('De '+s.name+' para ti','<div class="unwrap">💜 🎁 💜</div>');
+  await Promise.all([refresh(),new Promise(resolve=>setTimeout(resolve,1100))]);
+  const p=state?.plans.find(p=>p.id===s.id);
+  if(!modal.open||!document.querySelector('.unwrap'))return;
+  if(!p){modal.close();return}
+  if(!p.letter)return detail(p);
+  show('Para ti, con amor','<div class="loveLetter"><p>'+esc(p.letter)+'</p><button id="discover">Descubrir nuestro destino</button></div>');
+  $('discover').onclick=()=>detail(p);
+ }catch(e){error(e)}finally{btn.disabled=false}
+}
+
+refresh().catch(error);

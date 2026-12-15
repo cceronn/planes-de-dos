@@ -68,3 +68,22 @@ header{position:relative;z-index:1200;min-height:76px}
  .board-layout>*:not([hidden]){animation:appear .25s ease-out}
  @keyframes appear{from{opacity:0;transform:translateY(6px)}}
 }
+#board .wrapped,#board #frames .giftFrame,.loveLetter{
+ background:linear-gradient(145deg,#fffaff,#eee1ff);border:1px solid #d8b5ee;
+ border-radius:24px;padding:22px;color:#512566;overflow-wrap:anywhere
+}
+.wrapped{text-align:center;margin-bottom:12px}
+.wrapped>div{font-size:36px}
+.wrapped h3{font:26px Georgia;margin:8px 0}
+.wrapped p,.loveLetter p,.giftChoices p{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.wrapped strong{display:block;font:600 21px system-ui;font-variant-numeric:tabular-nums;margin:14px auto}
+.wrapped small,#frames .giftFrame small{display:block;margin:8px auto;line-height:1.5}
+.wrapped button{margin-top:12px}
+#board #frames .giftFrame{border:5px double #ae79cf;box-shadow:inset 0 0 0 6px white}
+.giftChoices,.giftChoices form{display:grid;gap:16px;min-width:0}
+.loveLetter p{font:italic 21px/1.6 Georgia}
+.unwrap{text-align:center;font-size:42px;padding:44px 0}
+@media(prefers-reduced-motion:no-preference){
+ .unwrap{animation:unbox 1s ease both}
+ @keyframes unbox{0%{transform:scale(.5)}35%{transform:rotate(-9deg)}65%{transform:rotate(9deg)}100%{transform:scale(1.24)}}
+}
