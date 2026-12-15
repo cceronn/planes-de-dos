@@ -36,14 +36,27 @@ function valid(endpoint){
  (u.hostname==='fcm.googleapis.com'||u.hostname==='web.push.apple.com'||u.hostname.endsWith('.push.apple.com')||u.hostname==='updates.push.services.mozilla.com');
 }
 async function send(db,d,k,origin,message){
+ let stage='destino';
+ try{
  if(!valid(d.endpoint))throw Error();
+ stage='firma VAPID';
  const jwt=[{typ:'JWT',alg:'ES256'},{aud:new URL(d.endpoint).origin,exp:Math.floor(Date.now()/1000)+3600,sub:origin+'/'}].map(v=>encode(utf(JSON.stringify(v)))).join('.');
  const key=await c.importKey('jwk',JSON.parse(k.private_jwk),curve('ECDSA'),false,['sign']);
  const sig=await c.sign({name:'ECDSA',hash:'SHA-256'},key,utf(jwt));
- const res=await fetch(d.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),
- headers:{Authorization:'vapid t='+jwt+'.'+encode(sig)+', k='+k.public_key,TTL:'86400','Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'},body:await encrypt(d,message)});
+ stage='cifrado';
+ const body=await encrypt(d,message);
+ stage='conexión';
+ // Workers 2026-01-01 supports manual. Never follow a redirect with VAPID credentials.
+ const res=await fetch(d.endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(9000),
+ headers:{Authorization:'vapid t='+jwt+'.'+encode(sig)+', k='+k.public_key,TTL:'86400','Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'},body});
+ stage='respuesta';
  if([404,410].includes(res.status))await db.prepare('DELETE FROM push_devices WHERE endpoint=? AND session_hash=?').bind(d.endpoint,d.session_hash).run();
  if(!res.ok)throw Object.assign(Error('Push '+res.status),{http:res.status});
+ }catch(e){
+  if(e.http)throw e;
+  const kind=['TimeoutError','AbortError','TypeError','OperationError','DataError','NotSupportedError'].includes(e.name)?e.name:'Error';
+  throw Object.assign(Error(stage),{stage:stage+' / '+kind});
+ }
 }
 export async function manage(db,token,b,origin,fail){
  if(b.action==='key')return {key:(await keys(db)).public_key};
@@ -68,7 +81,7 @@ export async function notify(db,me,origin,event,id){
  if(!results.length)return {devices:0,accepted:0,errors:[]};
  const k=await keys(db);
  const sent=await Promise.allSettled(results.map(d=>send(db,d,k,origin,{event,id})));
- const errors=sent.filter(r=>r.status==='rejected').map(r=>r.reason?.http||'local');
+ const errors=sent.filter(r=>r.status==='rejected').map(r=>r.reason?.http||r.reason?.stage||'servidor');
  if(errors.length)console.warn('Falló Web Push',errors);
  return {devices:results.length,accepted:results.length-errors.length,errors};
 }
