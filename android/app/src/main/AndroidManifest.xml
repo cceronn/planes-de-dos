@@ -1,9 +1,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <queries><intent><action android:name="android.support.customtabs.action.CustomTabsService"/></intent></queries>
  <application android:theme="@style/Launch" android:label="Planes de Dos" android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@mipmap/icon">
+ <service android:name=".PushService" android:exported="true">
+  <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/notify_heart"/>
+  <intent-filter>
+   <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+  </intent-filter>
+ </service>
  <activity android:name=".MainActivity" android:exported="true">
   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  <intent-filter android:autoVerify="true">
+   <action android:name="android.intent.action.VIEW"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+   <category android:name="android.intent.category.BROWSABLE"/>
+   <data android:scheme="https" android:host="planes-de-dos.cceronnoguera.workers.dev"/>
+  </intent-filter>
  </activity>
  </application>
 </manifest>

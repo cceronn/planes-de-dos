@@ -15,6 +15,7 @@ public final class MainActivity extends Activity {
     private static final Uri SITE = Uri.parse("https://planes-de-dos.cceronnoguera.workers.dev/");
     private final Handler timer = new Handler(Looper.getMainLooper());
     private boolean bound, launched;
+    private Uri target = SITE;
     private final CustomTabsServiceConnection connection = new CustomTabsServiceConnection() {
         @Override public void onCustomTabsServiceConnected(ComponentName name, CustomTabsClient client) {
             if (launched || isFinishing() || isDestroyed()) return;
@@ -22,7 +23,8 @@ public final class MainActivity extends Activity {
                 client.warmup(0);
                 CustomTabsSession session = client.newSession(null);
                 if (session == null) { fallback(); return; }
-                Intent intent = new TrustedWebActivityIntentBuilder(SITE).build(session).getIntent();
+                PushService.tokens(MainActivity.this).store(androidx.browser.trusted.Token.create(name.getPackageName(), getPackageManager()));
+                Intent intent = new TrustedWebActivityIntentBuilder(target).build(session).getIntent();
                 intent.setPackage(name.getPackageName());
                 startActivity(intent);
                 launched = true;
@@ -34,7 +36,9 @@ public final class MainActivity extends Activity {
     private void fallback() {
         if (launched || isFinishing() || isDestroyed()) return;
         launched = true;
-        try { startActivity(new Intent(Intent.ACTION_VIEW, SITE)); finish(); }
+        try { Intent web = new Intent(Intent.ACTION_VIEW, target);
+            web.setSelector(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
+            startActivity(web); finish(); }
         catch (ActivityNotFoundException e) {
             Toast.makeText(this, "Instala o activa Chrome para abrir Planes de Dos.", Toast.LENGTH_LONG).show();
             finish();
@@ -48,6 +52,22 @@ public final class MainActivity extends Activity {
         title.setTextSize(30);
         title.setGravity(Gravity.CENTER);
         setContentView(title);
+        Uri link=getIntent().getData();
+        if (link!=null && "https".equals(link.getScheme()) && SITE.getAuthority().equals(link.getAuthority())
+                && "/".equals(link.getPath())) target=link;
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
+                && !getPreferences(MODE_PRIVATE).getBoolean("asked", false)) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("asked",true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11);
+            return;
+        }
+        openSite();
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==11) openSite();
+    }
+    private void openSite() {
         String provider = CustomTabsClient.getPackageName(this, Arrays.asList("com.android.chrome"), true);
         if (provider == null) provider = CustomTabsClient.getPackageName(this, null);
         if (provider != null) bound = CustomTabsClient.bindCustomTabsService(this, provider, connection);

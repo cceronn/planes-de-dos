@@ -48,7 +48,7 @@ async function send(db,d,k,origin,message){
  stage='conexión';
  // Workers 2026-01-01 supports manual. Never follow a redirect with VAPID credentials.
  const res=await fetch(d.endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(9000),
- headers:{Authorization:'vapid t='+jwt+'.'+encode(sig)+', k='+k.public_key,TTL:'86400','Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'},body});
+ headers:{Authorization:'vapid t='+jwt+'.'+encode(sig)+', k='+k.public_key,Urgency:'high',TTL:'86400','Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'},body});
  stage='respuesta';
  if([404,410].includes(res.status))await db.prepare('DELETE FROM push_devices WHERE endpoint=? AND session_hash=?').bind(d.endpoint,d.session_hash).run();
  if(!res.ok)throw Object.assign(Error('Push '+res.status),{http:res.status});
@@ -74,7 +74,7 @@ export async function manage(db,token,b,origin,fail){
  await db.prepare('DELETE FROM push_devices WHERE endpoint=? AND session_hash=?').bind(endpoint,token).run();
  return {active:false};
  }
- return {active:!!row};
+ return {active:!!row && row.auth===client.auth && row.p256dh===client.p256dh};
 }
 export async function notify(db,me,origin,event,id){
  const {results}=await db.prepare('SELECT d.* FROM push_devices d JOIN sessions s ON s.token=d.session_hash JOIN accounts a ON a.name=s.name WHERE a.room=? AND a.slot<>? AND s.expires>?').bind(me.room,me.slot,Date.now()).all();

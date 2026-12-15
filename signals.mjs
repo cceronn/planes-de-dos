@@ -21,5 +21,8 @@ export async function signals(db,me,b,fail,ctx,origin){
   ctx.waitUntil(Promise.all([send(me,'milestone',data),send({...me,slot:partner.slot},'milestone',data)]));
  }
  const result=await send(me,'signal',{title:'💜 '+me.name+' '+verb,body,key:i+'-'+now+'-'+partner.slot});
- return {...summary(row),accepted:!!result.accepted};
+ const issue=result.accepted ? null : result.devices===0 ? 'unregistered'
+   : result.errors?.some(code=>code===404||code===410) ? 'expired'
+   : result.errors?.some(code=>code===401||code===403) ? 'credentials' : 'rejected';
+ return {...summary(row),accepted:!!result.accepted,issue};
 }

@@ -50,7 +50,13 @@ export function setupSignals(request){
    status.textContent='Enviando…';
    try{
     const data=await request('signals',{index:i});
-    if(v===version)menu(data,data.accepted?'Señal enviada 💜':'Se contó la señal, pero el aviso no se pudo enviar. Revisen las notificaciones.');
+    const reasons={
+     unregistered:'Tu pareja no tiene un dispositivo registrado con sesión vigente. Debe entrar en Cuenta y avisos y activar los avisos.',
+     expired:'El registro del teléfono venció. Tu pareja debe volver a activar los avisos.',
+     credentials:'El servicio de avisos rechazó la firma del servidor. Revisen la configuración Web Push.',
+     rejected:'No se pudo enviar el aviso. Inténtalo de nuevo en un momento.'
+    };
+    if(v===version)menu(data,data.accepted?'Señal enviada 💜':reasons[data.issue]||reasons.rejected);
    }catch(e){if(v===version)menu(null,e.message)}
    finally{busy=false;draw()}
   };

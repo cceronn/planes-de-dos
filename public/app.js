@@ -1,5 +1,5 @@
 import {liveSync} from './live.js';
-import {setupPush} from './avisos.js?v=6';
+import {setupPush} from './avisos.js?v=7';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas3';
 
@@ -409,4 +409,4 @@ async function openGift(s,btn){
 
 refresh().catch(error);
 
-import {setupSignals} from './signals.js';
+import {setupSignals} from './signals.js?v=2';
