@@ -128,7 +128,11 @@ export async function memoryPhoto(file) {
     const ctx = canvas.getContext('2d');
     if (!ctx || !width || !height) throw new Error('No se pudo preparar la foto. Vuelve a seleccionarla.');
     let previous = Infinity;
+<<<<<<< HEAD
     for (const side of [1600, 1280, 1024, 768, 600, 320]) {
+=======
+    for (const side of [2048, 1600, 1280, 960, 640, 400]) {
+>>>>>>> 0f22570623ae10348486ab278266be840b3923a2
       const target = Math.min(side, Math.max(width, height));
       if (target === previous) continue;
       previous = target;
@@ -139,6 +143,7 @@ export async function memoryPhoto(file) {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bitmap || img, 0, 0, canvas.width, canvas.height);
+<<<<<<< HEAD
       if (target > 1024) {
         for (const quality of [0.87, 0.72]) {
           try {
@@ -163,6 +168,21 @@ export async function memoryPhoto(file) {
       }
     }
     throw new Error('No se pudo crear una copia para el álbum. Prueba con una captura de pantalla de la foto.');
+=======
+      for (const quality of [0.9, 0.8, 0.68, 0.55]) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        // 525000 bytes become 700000 base64 characters in saveMemory.
+        if (!blob?.size || blob.size > 525000 || blob.type !== 'image/jpeg') continue;
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.onerror = () => reject(new Error('No se pudo leer la copia de la foto.'));
+          reader.readAsDataURL(blob);
+        });
+      }
+    }
+    throw new Error('No se pudo convertir la foto. Intenta elegirla otra vez desde Fotos.');
+>>>>>>> 0f22570623ae10348486ab278266be840b3923a2
   } finally {
     bitmap?.close();
     canvas.width = canvas.height = 0;
@@ -187,4 +207,7 @@ export function memoryDetails(plan, esc) {
   </section>`;
 }
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> 0f22570623ae10348486ab278266be840b3923a2
