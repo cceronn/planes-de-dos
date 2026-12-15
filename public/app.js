@@ -2,7 +2,7 @@ import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js';
 
 import { createAgenda, showDrivingDistance } from './citas.js';
-import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js';
+import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js?v=3';
 
 const $=id=>document.getElementById(id), modal=$('modal');
 const welcome = $('welcome');
@@ -60,8 +60,10 @@ function bindMemoryForm(dialog, path, plan) {
   errorMessage.textContent = '';
   try {
    const data = Object.fromEntries(new FormData(form));
+   if (data.photo?.size) errorMessage.textContent = 'Preparando la foto…';
    const payload = plan ? {...data, id:plan.id, version:plan.version,
     photo:await memoryPhoto(data.photo)} : {};
+   errorMessage.textContent = '';
    await request(path, payload);
    if (path === 'complete') completed = true;
    await refresh();
