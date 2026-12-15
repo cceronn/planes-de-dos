@@ -20,7 +20,7 @@ async function request(path,data){
 }
 function mode(){ $('forgot').hidden=true; $('authTitle').textContent=register?'Crear mi cuenta':'Iniciar sesión';$('enter').textContent=register?'Activar mi cuenta':'Entrar';$('switchAuth').textContent=register?'Ya tengo cuenta':'Activar mi cuenta';$('pass').autocomplete=register?'new-password':'current-password';$('codeLabel').hidden=!register;$('code').required=register;}
 mode();$('switchAuth').onclick=()=>{register=!register;mode()};
-$('authForm').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{await request(register?'register':'login',{name:$('username').value,password:$('pass').value,trust:$('trust').checked,code:$('code').value});$('pass').value='';$('code').value='';register=false;mode();await refresh()}catch(e){if(!register&&e.status===401)$('forgot').hidden=false;error(e)}finally{$('enter').disabled=false}};
+$('authForm').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{await request(register?'register':'login',{name:$('username').value,password:$('pass').value,code:$('code').value});$('pass').value='';$('code').value='';register=false;mode();await refresh()}catch(e){if(!register&&e.status===401)$('forgot').hidden=false;error(e)}finally{$('enter').disabled=false}};
 async function refresh(){try{state=await request('state');$('auth').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome()}catch(e){if(e.status===401){state=null;welcome.close();$('auth').hidden=false;$('board').hidden=true;$('exit').hidden=true;photos.sync()}else throw e}}
 function showWelcome() {
  if (welcome.open || modal.open) return;

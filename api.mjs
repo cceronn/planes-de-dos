@@ -33,7 +33,7 @@ export async function api(req,env){
     sql('DELETE FROM sessions WHERE name=? AND EXISTS(SELECT 1 FROM accounts WHERE name=? AND digest=?)',name,name,digest),
     sql('DELETE FROM recovery_devices WHERE slot IN (SELECT slot FROM accounts WHERE name=? AND digest=?)',name,digest)
    ]);
-   if(!updated.meta.changes)fail(403,'Revisa el usuario y usa el navegador que autorizaste para recuperar tu cuenta.');
+   if(!updated.meta.changes)fail(403,'Revisa tu usuario y usa el mismo navegador donde iniciaste sesión.');
    return reply({ok:true},'plan_recovery=; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
   }
   if(path==='register'){
@@ -47,11 +47,11 @@ export async function api(req,env){
   }else if(!acct || await password(p,acct.salt)!==acct.digest)fail(401,'Revisa tu usuario y contraseña.');
   const token=random();await sql('INSERT INTO sessions VALUES(?,?,?)',await hash(token),name,now+2592000000).run();
   const response=reply({ok:true},'plan_session='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000');
-  if(b.trust===true){
+  {
    const secret=random();
    await sql('DELETE FROM recovery_devices WHERE expires<=?',now).run();
-   await sql('INSERT INTO recovery_devices SELECT ?,slot,? FROM accounts WHERE name=? AND digest=?',await hash(secret),now+7776000000,name,acct?.digest??(await sql('SELECT digest FROM accounts WHERE name=?',name).first()).digest).run();
-   response.headers.append('Set-Cookie','plan_recovery='+secret+'; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=7776000');
+   await sql('INSERT INTO recovery_devices SELECT ?,slot,? FROM accounts WHERE name=? AND digest=?',await hash(secret),now+31536000000,name,acct?.digest??(await sql('SELECT digest FROM accounts WHERE name=?',name).first()).digest).run();
+   response.headers.append('Set-Cookie','plan_recovery='+secret+'; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=31536000');
   }
   return response;
  }
