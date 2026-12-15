@@ -280,7 +280,7 @@ async function searchPlace(query, signal) {
   return results;
 }
 
-export function setupLocationPicker(savedPlace = '') {
+export function setupLocationPicker(savedPlace = '', home) {
   const place = byId('place');
   const lat = byId('lat');
   const lon = byId('lon');
@@ -363,7 +363,25 @@ export function setupLocationPicker(savedPlace = '') {
   place.onkeydown = event => {
     if (event.key === 'Enter') {event.preventDefault(); search.click()}
   };
+  function chooseHome() {
+    cancelSearch();
+    matches.replaceChildren();
+    place.value = savedValue = home.name;
+    lat.value = String(home.lat);
+    lon.value = String(home.lon);
+    updateMarker(true);
+    status.textContent = 'Lugar seleccionado: ' + home.name;
+  }
+  if (home) {
+    const shortcut = document.createElement('button');
+    shortcut.type = 'button';
+    shortcut.className = 'alt';
+    shortcut.textContent = home.name;
+    shortcut.onclick = chooseHome;
+    search.after(shortcut);
+  }
   search.onclick = async () => {
+    if (home && place.value.trim().toLowerCase().replace(/\s+/g, ' ') === home.name.toLowerCase()) return chooseHome();
     const query = place.value.trim();
     if (!query) {status.textContent = 'Escribe un lugar o una dirección.'; place.focus(); return}
     cancelSearch();
