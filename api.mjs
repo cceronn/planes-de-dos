@@ -17,13 +17,25 @@ export async function api(req,env){
  if(!post && req.method!=='GET')fail(405,'Método inválido.');
  if(post && (req.headers.get('Origin')!==new URL(req.url).origin || !req.headers.get('Content-Type')?.startsWith('application/json')))fail(403,'Solicitud inválida.');
  let b={};if(post){const raw=await req.text();const limit=['complete','memory'].includes(path)?755000:16000;if(raw.length>limit)fail(413,'La solicitud supera el tamaño permitido.');try{b=JSON.parse(raw)}catch{fail(400,'Datos inválidos.')}if(!b||typeof b!=='object')fail(400,'Datos inválidos.')}
- if(post && ['login','register'].includes(path)){
+ if(post && ['login','register','recover'].includes(path)){
   const name=String(b.name??'').trim().normalize('NFC'), p=String(b.password??'');
   if(!name || !p)fail(400,'Escribe tu usuario y contraseña.');
   const key=await hash((req.headers.get('CF-Connecting-IP')||'local')+':'+Math.floor(now/600000));
   const tries=await sql('INSERT INTO attempts VALUES(?,1) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n',key).first();
   if(tries.n>45)fail(429,'Espera diez minutos antes de intentar de nuevo.');
   const acct=await sql('SELECT * FROM accounts WHERE name=?',name).first();
+  if(path==='recover'){
+   if(p.trim().length<8||p.length>128)fail(400,'Usa entre 8 y 128 caracteres.');
+   const device=await hash((req.headers.get('Cookie')||'').match(/(?:^|; *)plan_recovery=([a-f0-9]+)/)?.[1]||'');
+   const salt=random(),digest=await password(p,salt);
+   const [updated]=await env.DB.batch([
+    sql('UPDATE accounts SET salt=?,digest=? WHERE name=? AND slot IN (SELECT slot FROM recovery_devices WHERE token=? AND expires>?)',salt,digest,name,device,now),
+    sql('DELETE FROM sessions WHERE name=? AND EXISTS(SELECT 1 FROM accounts WHERE name=? AND digest=?)',name,name,digest),
+    sql('DELETE FROM recovery_devices WHERE slot IN (SELECT slot FROM accounts WHERE name=? AND digest=?)',name,digest)
+   ]);
+   if(!updated.meta.changes)fail(403,'Revisa el usuario y usa el navegador que autorizaste para recuperar tu cuenta.');
+   return reply({ok:true},'plan_recovery=; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
+  }
   if(path==='register'){
    const codes=[env.ACTIVACION_1,env.ACTIVACION_2];
    if(codes.some(code=>!code)||codes[0]===codes[1])fail(503,'Falta configurar los dos códigos privados.');
@@ -34,7 +46,14 @@ export async function api(req,env){
    if(!created.meta.changes)fail(409,'El usuario ya existe o ese código ya fue usado.');
   }else if(!acct || await password(p,acct.salt)!==acct.digest)fail(401,'Revisa tu usuario y contraseña.');
   const token=random();await sql('INSERT INTO sessions VALUES(?,?,?)',await hash(token),name,now+2592000000).run();
-  return reply({ok:true},'plan_session='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000');
+  const response=reply({ok:true},'plan_session='+token+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000');
+  if(b.trust===true){
+   const secret=random();
+   await sql('DELETE FROM recovery_devices WHERE expires<=?',now).run();
+   await sql('INSERT INTO recovery_devices SELECT ?,slot,? FROM accounts WHERE name=? AND digest=?',await hash(secret),now+7776000000,name,acct?.digest??(await sql('SELECT digest FROM accounts WHERE name=?',name).first()).digest).run();
+   response.headers.append('Set-Cookie','plan_recovery='+secret+'; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=7776000');
+  }
+  return response;
  }
  const token=await hash((req.headers.get('Cookie')||'').match(/(?:^|; )plan_session=([a-f0-9]+)/)?.[1]||'');
  const me=await sql('SELECT a.* FROM sessions s JOIN accounts a ON a.name=s.name WHERE token=? AND expires>?',token,now).first();
@@ -65,19 +84,16 @@ export async function api(req,env){
   }});
  }
  if(!post)fail(405,'Método inválido.');
- if(path==='password'){
+ if(path==='rename'){
   const {current,next}=b;
-  if(typeof current!=='string'||typeof next!=='string'||next.trim().length<8||next.length>128||next===current)
-   fail(400,'Usa una contraseña distinta de 8 a 128 caracteres.');
+  const username=typeof next==='string'?next.trim().normalize('NFC'):'';
+  if(typeof current!=='string'||!username||username.length>50||username===name||/[\x00-\x1f]/.test(username))
+   fail(400,'Elige otro usuario de hasta 50 caracteres.');
   const tries=await sql('INSERT INTO attempts VALUES(?,1) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n','change:'+name+':'+Math.floor(now/600000)).first();
   if(tries.n>10)fail(429,'Espera diez minutos para volver a intentarlo.');
   if(await password(current,me.salt)!==me.digest)fail(400,'Contraseña actual incorrecta.');
-  const salt=random(),digest=await password(next,salt);
-  const [updated]=await env.DB.batch([
-   sql('UPDATE accounts SET salt=?,digest=? WHERE name=? AND digest=?',salt,digest,name,me.digest),
-   sql('DELETE FROM sessions WHERE name=? AND token<>? AND EXISTS(SELECT 1 FROM accounts WHERE name=? AND digest=?)',name,token,name,digest)
-  ]);
-  if(!updated.meta.changes)fail(409,'Vuelve a iniciar sesión.');
+  const updated=await sql('UPDATE accounts SET name=? WHERE name=? AND digest=? AND NOT EXISTS(SELECT 1 FROM accounts WHERE name=?)',username,name,me.digest,username).run();
+  if(!updated.meta.changes)fail(409,'Ese usuario ya existe o la cuenta cambió.');
   return reply({ok:true});
  }
  if(path==='logout'){await sql('DELETE FROM sessions WHERE token=?',token).run();return reply({ok:true},'plan_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0')}

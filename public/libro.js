@@ -1,27 +1,35 @@
 const $=id=>document.getElementById(id)
 export function install(state,request){
- $('changePass').onclick=()=>{
+ function accountDialog(recover){
   const d=document.createElement('dialog')
-  d.innerHTML=`<form><h2>Cambiar contraseña</h2>
-   <label>Actual<input required type="password" name="current" autocomplete="current-password"></label>
-   <label>Nueva<input required minlength="8" maxlength="128" type="password" name="next" autocomplete="new-password"></label>
-   <label>Repítela<input required type="password" name="repeat" autocomplete="new-password"></label>
-   <p role="status">Al guardar se cerrarán tus otras sesiones.</p>
-   <button>Guardar</button> <button type="button" class="alt">Cerrar</button></form>`
+  d.innerHTML='<form><h2>'+(recover?'Recuperar contraseña':'Cambiar usuario')+'</h2>'+
+   (recover?'<p>Usa el navegador que autorizaste para esta cuenta.</p><label>Usuario<input name="name" autocomplete="username" autocapitalize="none" required></label><label>Nueva contraseña<input required type="password" minlength="8" maxlength="128" autocomplete="new-password" name="password"></label>':
+   '<label>Nuevo usuario<input required name="next" maxlength="50" autocapitalize="none" autocomplete="off"></label><label>Confirma tu contraseña<input required type="password" name="current" autocomplete="current-password"></label>')+
+   '<p role="status"></p><button>Guardar</button> <button type="button" class="alt">Cerrar</button></form>'
   document.body.append(d)
   d.onclose=()=>d.remove()
   d.querySelector('.alt').onclick=()=>d.close()
+  if(recover)d.querySelector('input').value=$('username').value
+  else d.querySelector('input').value=state().name
   d.onsubmit=async e=>{
    e.preventDefault()
-   const f=e.target,{current,next,repeat}=Object.fromEntries(new FormData(f)),msg=f.querySelector('p')
-   if(next!==repeat){msg.textContent='Las contraseñas no coinciden.';return}
-   const save=f.querySelector('button')
+   const f=e.target,data=Object.fromEntries(new FormData(f)),save=f.querySelector('button')
    save.disabled=true
-   try{await request('password',{current,next});f.reset();msg.textContent='Contraseña actualizada.'}
-   catch(err){msg.textContent=err.message;save.disabled=false}
+   try{
+    await request(recover?'recover':'rename',data)
+    if(!recover){location.reload();return}
+    $('username').value=data.name
+    $('pass').value=''
+    $('forgot').hidden=true
+    $('error').textContent='Contraseña actualizada. Entra con la nueva contraseña.'
+    d.close()
+    $('pass').focus()
+   }catch(err){f.querySelector('p[role]').textContent=err.message;save.disabled=false}
   }
   d.showModal()
  }
+ $('changePass').onclick=()=>accountDialog(false)
+ $('forgot').onclick=()=>accountDialog(true)
  $('bookOpen').onclick=()=>openBook(state())
 }
 

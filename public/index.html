@@ -142,7 +142,7 @@ body:has(#auth:not([hidden])) header b span {
 
 </style><link rel="stylesheet" href="/cuaderno.css"><header><b><span aria-hidden="true">♥</span> Lo que nos queda por vivir</b><button hidden class="link" id="exit">Salir</button></header><main>
 <section class="hero"><h1>Por hacer juntos.</h1><p>Un lugar para guardar las ideas de los dos y elegir su próxima salida.</p></section>
-<div class="login-layout"><section id="auth" class="box auth"><span class="login-mark" aria-hidden="true">♥</span><h2 id="authTitle">Iniciar sesión</h2><form id="authForm"><label>Usuario<input id="username" autocapitalize="none" required autocomplete="username"></label><label>Contraseña<input id="pass" type="password" required autocomplete="current-password"></label><label hidden id="codeLabel">Código privado de activación<input id="code" type="password" autocomplete="off"></label><div class="actions"><button id="enter">Entrar</button><button type="button" class="link" id="switchAuth">Activar mi cuenta</button></div></form></section>
+<div class="login-layout"><section id="auth" class="box auth"><span class="login-mark" aria-hidden="true">♥</span><h2 id="authTitle">Iniciar sesión</h2><form id="authForm"><label>Usuario<input id="username" autocapitalize="none" required autocomplete="username"></label><label>Contraseña<input id="pass" type="password" required autocomplete="current-password"></label><label hidden id="codeLabel">Código privado de activación<input id="code" type="password" autocomplete="off"></label><label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="checkbox" id="trust">Permitir recuperar mi cuenta en este navegador privado durante 90 días, incluso al salir</label><button hidden type="button" class="link" id="forgot">¿Olvidaste tu contraseña?</button><div class="actions"><button id="enter">Entrar</button><button type="button" class="link" id="switchAuth">Activar mi cuenta</button></div></form></section>
 
 <figure class="login-photos" id="loginPhotos" aria-label="Fotos del cuaderno">
   <img class="is-current" src="./fotos/01.jpeg" alt="Que buen spot">
@@ -167,7 +167,7 @@ body:has(#auth:not([hidden])) header b span {
   </div>
   <div class="board-layout">
     <section class="journal-panel" aria-label="Lista de planes">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button id="bookOpen">♡ Nuestro álbum</button><button class="link" id="changePass">Cambiar contraseña</button></div><div class="tabs"><button class="alt" id="pending">Pendientes</button><button class="alt" id="done">Realizados</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button id="bookOpen">♡ Nuestro álbum</button><button class="link" id="changePass">Cambiar usuario</button></div><div class="tabs"><button class="alt" id="pending">Pendientes</button><button class="alt" id="done">Realizados</button></div>
       <div id="list" class="plan-list"></div>
     </section>
     <section class="journal-panel map-panel" aria-labelledby="mapTitle">
