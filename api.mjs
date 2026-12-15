@@ -1,3 +1,4 @@
+import {manage,notify} from './push.mjs';
 import { saveMemory } from './memories.mjs';
 
 const enc = new TextEncoder();
@@ -9,7 +10,7 @@ async function password(p,salt){
  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:100000,hash:'SHA-256'},key,256));
 }
 function fail(status,message){throw Object.assign(new Error(message),{status})}
-export async function api(req,env){
+export async function api(req,env,ctx){
  const path=new URL(req.url).pathname.slice(5), now=Date.now();
  const sql=(q,...v)=>env.DB.prepare(q).bind(...v);
  const reply=(data,cookie)=>Response.json(data,{headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':cookie}:{})}});
@@ -97,24 +98,29 @@ export async function api(req,env){
   return reply({ok:true});
  }
 
+ if(path==='push')return reply(await manage(env.DB,token,b,new URL(req.url).origin,fail));
+ const success=(id=b.id)=>{
+  ctx.waitUntil(notify(env.DB,me,new URL(req.url).origin,path==='save'?(b.id?'edit':'create'):path,path==='delete'?null:id).catch(()=>console.warn('No se pudo notificar')));
+  return reply({ok:true});
+ };
  if(path==='save'){
   const field=(k,max)=>{const v=String(b[k]??'').trim();if(v.length>max)fail(400,'Un campo supera el límite.');return v};
   const title=field('title',120), details=field('details',3000), place=field('place',200), day=field('day',10);
   let {lat=null,lon=null}=b;
   if(!title || (day&&!/^\d{4}-\d{2}-\d{2}$/.test(day)) || (lat!==null||lon!==null)&&(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180))fail(400,'Revisa el título, la fecha y las coordenadas.');
   const data=[title,details,place,lat,lon,day];
-  if(!b.id){await sql('INSERT INTO plans(id,room,title,details,place,lat,lon,day,author) VALUES(?,?,?,?,?,?,?,?,?)',random(),room,...data,name).run();return reply({ok:true})}
-  const r=await sql('UPDATE plans SET title=?,details=?,place=?,lat=?,lon=?,day=?,version=version+1 WHERE id=? AND room=? AND version=?',...data,b.id,room,b.version).run();if(r.meta.changes)return reply({ok:true});
+  if(!b.id){const id=random();await sql('INSERT INTO plans(id,room,title,details,place,lat,lon,day,author) VALUES(?,?,?,?,?,?,?,?,?)',id,room,...data,name).run();return success(id)}
+  const r=await sql('UPDATE plans SET title=?,details=?,place=?,lat=?,lon=?,day=?,version=version+1 WHERE id=? AND room=? AND version=?',...data,b.id,room,b.version).run();if(r.meta.changes)return success();
  }else if(path==='complete'||path==='memory'){
-  if(await saveMemory(env.DB,room,name,b,path==='complete',fail))return reply({ok:true});
+  if(await saveMemory(env.DB,room,name,b,path==='complete',fail))return success();
  }else if(path==='delete'||path==='toggle'){
   const q=path==='delete'?'DELETE FROM plans':'UPDATE plans SET done=0,completion_id=NULL,version=version+1';
   if(path==='toggle'){
    const r=await sql(q+' WHERE id=? AND room=? AND version=? AND done=1',b.id,room,b.version).run();
-   if(r.meta.changes)return reply({ok:true});
+   if(r.meta.changes)return success();
    fail(409,'El plan cambió. Cierra la ficha y vuelve a abrirla.');
   }
-  const r=await sql(q+' WHERE id=? AND room=? AND version=?',b.id,room,b.version).run();if(r.meta.changes)return reply({ok:true});
+  const r=await sql(q+' WHERE id=? AND room=? AND version=?',b.id,room,b.version).run();if(r.meta.changes)return success();
  }else fail(404,'Ruta desconocida.');
  fail(409,'El plan cambió. Cierra la ficha y vuelve a abrirla.');
 }
