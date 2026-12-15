@@ -66,8 +66,12 @@ export async function manage(db,token,b,origin,fail){
  await c.importKey('raw',decode(client.p256dh),curve('ECDH'),false,[]);
  }catch{fail(400,'Suscripción incompatible. Usa Safari en iPhone o Chrome en Android.')}
  const row=await db.prepare('SELECT * FROM push_devices WHERE endpoint=? AND session_hash=?').bind(endpoint,token).first();
+ const android=Number.isSafeInteger(b.android)&&b.android>=0?b.android:null;
+ const register=()=>db.prepare('UPDATE push_devices SET android_code=? WHERE endpoint=? AND session_hash=?').bind(android,endpoint,token).run();
+ if(row&&b.action==='status'&&android!==null&&row.android_code!==android)await register();
  if(b.action==='on'){
- await db.prepare('INSERT OR REPLACE INTO push_devices VALUES(?,?,?,?)').bind(endpoint,token,client.p256dh,client.auth).run();
+ await db.prepare('INSERT OR REPLACE INTO push_devices(endpoint,session_hash,p256dh,auth) VALUES(?,?,?,?)').bind(endpoint,token,client.p256dh,client.auth).run();
+ if(android!==null)await register();
  return {active:true};
  }
  if(b.action==='off'){
@@ -84,4 +88,13 @@ export async function notify(db,me,origin,event,id){
  const errors=sent.filter(r=>r.status==='rejected').map(r=>r.reason?.http||r.reason?.stage||'servidor');
  if(errors.length)console.warn('Falló Web Push',errors);
  return {devices:results.length,accepted:results.length-errors.length,errors};
+}
+
+export async function announceAndroid(db,origin,{code,version}){
+ if(!Number.isSafeInteger(code)||code<=2)return;
+ const {results}=await db.prepare('UPDATE push_devices SET announced_code=? WHERE android_code IS NOT NULL AND android_code<? AND announced_code<? AND session_hash IN (SELECT token FROM sessions WHERE expires>?) RETURNING *').bind(code,code,code,Date.now()).all();
+ for(const d of results){
+  try{await send(db,d,await keys(db),origin,{event:'apk',id:version})}
+  catch{await db.prepare('UPDATE push_devices SET announced_code=? WHERE endpoint=? AND announced_code=?').bind(code-1,d.endpoint,code).run()}
+ }
 }

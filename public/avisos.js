@@ -11,7 +11,8 @@ export async function setupPush(request){
  status.textContent='Abre la app desde la pantalla de inicio. En iPhone necesitas iOS 16.4 o posterior.';return;
  }
  let sub,active=false;
- const call=action=>request('push',{action,subscription:sub});
+ const call=action=>request('push',{action,subscription:sub,android:/Android/i.test(navigator.userAgent)?Number(localStorage.getItem("dos-android-code")||0):null});
+ window.addEventListener('dos-installed',()=>{if(active)call('status').catch(()=>{})});
  function display(on){
  active=on;btn.disabled=false;btn.textContent=on?'Desactivar avisos':'Activar avisos';
  status.textContent=on?'Este dispositivo está registrado para recibir avisos.':
@@ -42,3 +43,19 @@ export async function setupPush(request){
 
  }catch(e){status.textContent=e.message;started=false}
 }
+
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',({data})=>{
+ if(data?.kind!=='dos-alert'||document.hidden||document.querySelector('#board')?.hidden!==false)return;
+ let box=document.getElementById('dos-floating');
+ if(!box){
+  box=document.createElement('section');box.id='dos-floating';
+  box.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:2147483647;pointer-events:none';
+  document.body.append(box);
+ }
+ const item=document.createElement('button');
+ item.type='button';item.setAttribute('role','alert');
+ item.style.cssText='display:block;width:100%;padding:15px;margin-bottom:7px;border-radius:20px;background:#45216b;color:white;text-align:left;box-shadow:0 5px 24px #24103540;pointer-events:auto;white-space:pre-line;font:500 15px/1.45 system-ui';
+ item.textContent=data.title+'\n'+data.body;
+ item.onclick=()=>{item.remove();if(data.apk)document.querySelector('#alerts .apkLink')?.click()};
+ box.append(item);setTimeout(()=>item.remove(),6500);
+});

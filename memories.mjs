@@ -1,4 +1,4 @@
-export async function saveMemory(db, room, name, body, complete, fail) {
+export async function saveMemory(db, room, name, body, complete, fail, info={}) {
   const fields = ['felt', 'liked', 'disliked', 'improve'].map(key => {
     const value = body[key] ?? '';
     if (typeof value !== 'string' || value.length > 2000) {
@@ -34,14 +34,23 @@ export async function saveMemory(db, room, name, body, complete, fail) {
         .bind(day, completion, id, room, version),
       db.prepare(`INSERT INTO memories(completion_id,plan_id,author,felt,liked,disliked,improve,photo,photo2,photo3)
         SELECT completion_id,id,?,?,?,?,?,?,?,? FROM plans WHERE id=? AND room=? AND completion_id=?`)
-        .bind(name, ...fields, photo, second, third, id, room, completion)
+        .bind(name, ...fields, photo, second, third, id, room, completion),
+      db.prepare("SELECT count(*) n FROM plans WHERE room=? AND done=1").bind(room)
     ]);
+    info.count=results[2].results[0].n;
     return !!results[0].meta.changes;
   }
-  const result = await db.prepare(`INSERT INTO memories(completion_id,plan_id,author,felt,liked,disliked,improve,photo,photo2,photo3)
+  const [before,result,after]=await db.batch([
+    db.prepare('SELECT photo,photo2,photo3 FROM memories m JOIN plans p ON m.completion_id=p.completion_id WHERE p.id=? AND p.room=? AND m.author=?').bind(id,room,name),
+    db.prepare(`INSERT INTO memories(completion_id,plan_id,author,felt,liked,disliked,improve,photo,photo2,photo3)
     SELECT completion_id,id,?,?,?,?,?,?,?,? FROM plans WHERE id=? AND room=? AND version=? AND done=1
     AND completion_id IS NOT NULL
     ON CONFLICT(completion_id,author) DO UPDATE SET felt=excluded.felt,liked=excluded.liked,disliked=excluded.disliked,improve=excluded.improve,photo=excluded.photo,photo2=excluded.photo2,photo3=excluded.photo3,revision=memories.revision+1 WHERE memories.revision=?`)
-    .bind(name, ...fields, photo, second, third, id, room, version, revision).run();
+    .bind(name, ...fields, photo, second, third, id, room, version, revision),
+    db.prepare("SELECT p.completion_id cid,count(*) n FROM plans p JOIN memories m ON p.completion_id=m.completion_id WHERE p.id=? AND p.room=? AND trim(m.felt)<>'' GROUP BY p.completion_id").bind(id,room)
+  ]);
+  const old=before.results[0];
+  info.photo=photos.some(p=>!Object.values(old||{}).includes(p));
+  if(!old&&after.results[0]?.n===2)info.pair=after.results[0].cid;
   return !!result.meta.changes;
 }

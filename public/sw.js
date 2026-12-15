@@ -18,26 +18,36 @@ self.addEventListener('fetch',event=>{
  }
 });
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+
 self.addEventListener('push',e=>{
  const {event,id,sender}=e.data.json();
- if(event==='together'){e.waitUntil(self.registration.showNotification(id.title,{body:id.body,icon:'/icon-192.png',tag:id.title,data:{}}));return}
- if(event==='signal'||event==='milestone'){
-  e.waitUntil(self.registration.showNotification(id.title,{body:id.body,icon:'/icon-192.png',data:{signal:id.key}}));
-  return;
- }
- const love=sender||'Tu amor';const messages={
+ const love=sender||'Tu pareja';
+ const messages={
  destiny:'🎡 El destino ha elegido una cita para ustedes.',
- wrapped:'🎁 Tu amor ha preparado una sorpresa para ti.',
+ wrapped:'🎁 '+love+' ha preparado una sorpresa para ti.',
  tomorrow:'💜 En 24 horas podrás abrir tu sorpresa.',
- ready:'🎉 ¡Llegó el momento! Ya puedes abrir tu sorpresa.',
- opened:'💌 Tu amor acaba de abrir tu sorpresa.',
- moved:'🕰️ Cambió la hora de revelación de tu sorpresa.',
- canceled:'Se canceló una sorpresa pendiente.',
+ ready:sender?'🎉 '+love+' adelantó la sorpresa. ¡Ya puedes abrirla!':'🎉 ¡Llegó el momento! Ya puedes abrir tu sorpresa.',
+ opened:'💌 '+love+' acaba de abrir tu sorpresa.',
+ moved:'🕰️ '+love+' cambió la hora de revelación de tu sorpresa.',
+ canceled:love+' canceló una sorpresa pendiente.',
+ save:love+' modificó uno de sus planes. 💜',
+ photos:'📸 '+love+' añadió fotos nuevas al álbum. 💜',
+ apk:'Ya puedes descargar la versión '+id+' de Planes de Dos para Android.',
  create:love+' soñó otra cita contigo 💜',complete:love+' guardó otro momento juntos en el álbum 💜',memory:love+' añadió un recuerdo de ustedes dos 💜'};
- e.waitUntil(self.registration.showNotification('Planes de Dos',{body:messages[event]||'Hay novedades.',icon:'/icon-192.png',data:{id}}));
+ const custom=event==='signal'||event==='together';
+ const title=custom?id.title:event==='apk'?'💜 Actualización disponible':'Planes de Dos';
+ const body=custom?id.body:messages[event]||'Hay novedades.';
+ const data=event==='signal'?{signal:id.key}:event==='together'?{}:event==='apk'?{apk:true}:{id};
+ e.waitUntil(Promise.all([
+  self.registration.showNotification(title,{body,icon:'/icon-192.png',data,silent:false,vibrate:[180,90,180],requireInteraction:true}),
+  self.clients.matchAll({type:'window'}).then(list=>{
+   for(const c of list)if(c.visibilityState==='visible')c.postMessage({kind:'dos-alert',title,body,apk:data.apk});
+  })
+ ]));
 });
 self.addEventListener('notificationclick',e=>{
  e.notification.close();
+ if(e.notification.data?.apk){e.waitUntil(self.clients.openWindow('/?actualizar=1'));return}
  if(e.notification.data?.signal){
   e.waitUntil(self.clients.openWindow('/#signal='+e.notification.data.signal));
   return;

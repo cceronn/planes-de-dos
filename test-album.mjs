@@ -5,7 +5,7 @@ import {saveMemory} from './memories.mjs'
 const sql=new DatabaseSync(':memory:')
 for(const f of readdirSync('migrations').filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync('migrations/'+f,'utf8'))
 sql.exec("INSERT INTO accounts(name,salt,digest,room,slot) VALUES ('Ana','','','r',1),('Leo','','','r',2); INSERT INTO plans(id,room,title,details,place,day,author) VALUES ('p','r','Cafe','','','','Ana')")
-const db={prepare:q=>({bind:(...args)=>({run:()=>({meta:sql.prepare(q).run(...args)})})}),batch:list=>list.map(q=>q.run())}
+const db={prepare:q=>({bind:(...args)=>({run:()=>q.startsWith("SELECT")?{results:sql.prepare(q).all(...args)}:{meta:sql.prepare(q).run(...args)}})}),batch:list=>list.map(q=>q.run())}
 const photos=Array(3).fill('/9j/'+ 'A'.repeat(599996))
 const save=(author,version,patch={})=>saveMemory(db,'r',author,{id:'p',version,realized:'2025-01-01',felt:'Bien',liked:'Todo',disliked:'Nada',improve:'Nada',photos,...patch},version===1,(_,msg)=>{throw Error(msg)})
 assert(await save('Ana',1))

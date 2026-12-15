@@ -1,3 +1,4 @@
+import {afterMemory} from './special.mjs';
 import {connect,invalidate} from './live.mjs';
 import {roulette} from './roulette.mjs';
 import {cards,change} from './surprises.mjs';
@@ -111,7 +112,7 @@ export async function api(req,env,ctx){
  if(path==='push')return reply(await manage(env.DB,token,b,new URL(req.url).origin,fail));
  const success=(id=b.id)=>{
   const event=path==='save'&&!b.id?'create':path;
-  if(['create','complete','memory'].includes(event)){
+  if(['create','complete','memory','save'].includes(event)){
    ctx.waitUntil(notify(env.DB,me,new URL(req.url).origin,event,id).catch(()=>console.warn('No se pudo notificar')));
   }
   return reply({ok:true});
@@ -123,9 +124,15 @@ export async function api(req,env,ctx){
   if(!title || (day&&!/^\d{4}-\d{2}-\d{2}$/.test(day)) || (lat!==null||lon!==null)&&(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180))fail(400,'Revisa el título, la fecha y las coordenadas.');
   const data=[title,details,place,lat,lon,day];
   if(!b.id){const id=random();await sql('INSERT INTO plans(id,room,title,details,place,lat,lon,day,author) VALUES(?,?,?,?,?,?,?,?,?)',id,room,...data,name).run();return success(id)}
+  const unchanged=await sql('SELECT 1 FROM plans WHERE id=? AND room=? AND version=? AND title=? AND details=? AND place=? AND lat IS ? AND lon IS ? AND day=?',b.id,room,b.version,...data).first();
+  if(unchanged)return reply({ok:true});
   const r=await sql('UPDATE plans SET title=?,details=?,place=?,lat=?,lon=?,day=?,version=version+1 WHERE id=? AND room=? AND version=?',...data,b.id,room,b.version).run();if(r.meta.changes)return success();
  }else if(path==='complete'||path==='memory'){
-  if(await saveMemory(env.DB,room,name,b,path==='complete',fail))return success();
+  const info={};
+  if(await saveMemory(env.DB,room,name,b,path==='complete',fail,info)){
+   ctx.waitUntil(afterMemory(env.DB,me,b.id,info));
+   return success();
+  }
  }else if(path==='delete'||path==='toggle'){
   const q=path==='delete'?'DELETE FROM plans':'UPDATE plans SET done=0,destiny=0,completion_id=NULL,version=version+1';
   if(path==='toggle'){

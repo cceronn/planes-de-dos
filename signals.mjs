@@ -16,10 +16,6 @@ export async function signals(db,me,b,fail,ctx,origin){
  if(!row)fail(429,'Espera 30 segundos entre señales.');
  const [, ,verb,body]=options[i];
  const send=(who,event,data)=>notify(db,who,origin,event,data).catch(()=>({accepted:0}));
- if(row.total%100===0){
-  const data={title:'💜 Señales de amor',body:'¡Ya se han enviado '+row.total+' señales de amor!',key:'total'};
-  ctx.waitUntil(Promise.all([send(me,'milestone',data),send({...me,slot:partner.slot},'milestone',data)]));
- }
  const result=await send(me,'signal',{title:'💜 '+me.name+' '+verb,body,key:i+'-'+now+'-'+partner.slot});
  const issue=result.accepted ? null : result.devices===0 ? 'unregistered'
    : result.errors?.some(code=>code===404||code===410) ? 'expired'

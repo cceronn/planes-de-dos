@@ -27,8 +27,8 @@ export function installUpdates(){
  panel.replaceChildren(note);banner.hidden=true;
  note.textContent=installed>=code?'Tu versión registrada está al día.':installed?'Disponible v'+version+' · '+notes:'Disponible v'+version+'. Si ya la instalaste, confírmalo en este dispositivo.';
  if(installed<code){
- button(panel,'Ya instalé la v'+version,()=>{localStorage.setItem(key,String(code));check()});
- if(installed&&Date.now()>Number(localStorage.getItem('later-'+code))){
+ button(panel,'Ya instalé la v'+version,()=>{localStorage.setItem(key,String(code));window.dispatchEvent(new Event('dos-installed'));check()});
+ if(url.searchParams.has('actualizar')||installed&&Date.now()>Number(localStorage.getItem('later-'+code))){
  banner.textContent='Nueva versión para Android · '+version+' ';
  button(banner,'Actualizar',()=>link.click());
  button(banner,'Más tarde',()=>{localStorage.setItem('later-'+code,String(Date.now()+86400000));banner.hidden=true});

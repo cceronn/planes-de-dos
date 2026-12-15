@@ -16,5 +16,5 @@ await assert.rejects(send(2,16),/400/);
 db.exec('update signal_counts set total=99,last1=last1-30000');
 targets=[];
 assert.equal((await send(1,15)).total,100);
-assert.deepEqual(targets.sort(),[1,1,2]);
+assert.deepEqual(targets.sort(),[1]);
 console.log('Señales OK');
