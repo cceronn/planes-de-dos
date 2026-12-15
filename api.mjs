@@ -22,7 +22,7 @@ export async function api(req,env,ctx){
  const post=req.method==='POST';
  if(!post && req.method!=='GET')fail(405,'Método inválido.');
  if(post && (req.headers.get('Origin')!==new URL(req.url).origin || !req.headers.get('Content-Type')?.startsWith('application/json')))fail(403,'Solicitud inválida.');
- let b={};if(post){const raw=await req.text();const limit=['complete','memory'].includes(path)?755000:16000;if(raw.length>limit)fail(413,'La solicitud supera el tamaño permitido.');try{b=JSON.parse(raw)}catch{fail(400,'Datos inválidos.')}if(!b||typeof b!=='object')fail(400,'Datos inválidos.')}
+ let b={};if(post){const raw=await req.text();const limit=['complete','memory'].includes(path)?2160000:16000;if(raw.length>limit)fail(413,'La solicitud supera el tamaño permitido.');try{b=JSON.parse(raw)}catch{fail(400,'Datos inválidos.')}if(!b||typeof b!=='object')fail(400,'Datos inválidos.')}
  if(post && ['login','register','recover'].includes(path)){
   const name=String(b.name??'').trim().normalize('NFC'), p=String(b.password??'');
   if(!name || !p)fail(400,'Escribe tu usuario y contraseña.');
@@ -68,7 +68,7 @@ export async function api(req,env,ctx){
   const [members, plans, memories] = await env.DB.batch([
    sql('SELECT name FROM accounts WHERE room=?',room),
    sql('SELECT id,title,details,place,lat,lon,day,done,version,author,realized,completion_id,surprise,letter,destiny FROM plans WHERE room=? ORDER BY rowid DESC',room),
-   sql(`SELECT m.rowid AS sequence,m.plan_id,m.author,m.felt,m.liked,m.disliked,m.improve,(m.photo IS NOT NULL) AS has_photo
+   sql(`SELECT m.rowid AS sequence,m.plan_id,m.author,m.felt,m.liked,m.disliked,m.improve,(m.photo IS NOT NULL) AS has_photo,m.revision,((m.photo IS NOT NULL)+(m.photo2 IS NOT NULL)+(m.photo3 IS NOT NULL)) AS photo_count
         FROM memories m JOIN plans p ON p.completion_id=m.completion_id WHERE p.room=? AND p.done=1 ORDER BY m.rowid ASC`,room)
   ]);
   const byPlan = new Map();
@@ -81,8 +81,8 @@ export async function api(req,env,ctx){
  }
  if(!post && path==='memory-photo'){
   const params=new URL(req.url).searchParams;
-  const photo=await sql(`SELECT m.photo FROM memories m JOIN plans p ON p.completion_id=m.completion_id
-     WHERE p.room=? AND p.done=1 AND p.id=? AND m.author=?`,room,params.get('plan'),params.get('author')).first();
+  const photo=await sql(`SELECT CASE ? WHEN 0 THEN m.photo WHEN 1 THEN m.photo2 WHEN 2 THEN m.photo3 END AS photo FROM memories m JOIN plans p ON p.completion_id=m.completion_id
+     WHERE p.room=? AND p.done=1 AND p.id=? AND m.author=?`,Number(params.get('slot')),room,params.get('plan'),params.get('author')).first();
   if(!photo?.photo)fail(404,'Foto no disponible.');
   return new Response(Uint8Array.from(atob(photo.photo),char=>char.charCodeAt(0)),{headers:{
    'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'

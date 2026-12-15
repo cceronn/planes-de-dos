@@ -42,46 +42,57 @@ function openBook({members,plans}){
  const d=document.createElement('dialog')
  d.id='ourBook'
  d.innerHTML=`<style>
- #ourBook{background:linear-gradient(150deg,#f7edff,#e2cefa);color:#492465;padding:14px;width:min(96vw,540px,59dvh);max-height:96dvh;text-align:center;border:none;border-radius:18px}
+ #ourBook{background:linear-gradient(150deg,#f7edff,#e2cefa);color:#492465;padding:14px;width:min(96vw,1080px,111dvh);max-height:96dvh;text-align:center;border:none;border-radius:18px}
  #ourBook::backdrop{background:#190832db}
- #ourBook section{position:relative;perspective:1300px;margin:12px 5px;background:#40205e;box-shadow:0 0 0 5px #532482,3px 4px #dfc8ff,6px 7px #9c77bf,0 10px 24px #31134a77}
- #ourBook canvas{display:block;width:100%;transform-origin:left;backface-visibility:hidden}
+ #ourBook section{display:flex;justify-content:center;position:relative;perspective:1300px;margin:12px 5px;background:#40205e;box-shadow:0 0 0 5px #532482,3px 4px #dfc8ff,6px 7px #9c77bf,0 10px 24px #31134a77}
+ #ourBook section.single{width: min(calc(100% - 10px),54dvh);margin:12px auto} #ourBook section.single canvas{width:100%} #ourBook canvas{cursor:zoom-in;display:block;min-width:0;width:50%;transform-origin:left;backface-visibility:hidden}
  #ourBook nav{display:flex;align-items:center;justify-content:space-between;gap:5px}
  #ourBook button{background:#663399;color:white;border:1px solid #9871bd;border-radius:22px;width:auto;padding:8px 13px;font-size:14px}
  #ourBook button.alt{background:#fff7ff;color:#532482} #ourBook button:disabled{opacity:.4}</style><nav><button>Descargar PDF</button><button class="alt">Cerrar</button></nav>
- <section></section><nav><button aria-label="Anterior">←</button><span aria-live="polite"></span><button aria-label="Siguiente">→</button></nav><small role="status"></small>`
+ <section></section><small>Toca una página para ampliarla</small><nav><button aria-label="Anterior">←</button><span aria-live="polite"></span><button aria-label="Siguiente">→</button></nav><small role="status"></small>`
  document.body.append(d)
- const [download,close,prev,next]=d.querySelectorAll('button'),box=d.querySelector('section'),status=d.querySelector('small')
+ const [download,close,prev,next]=d.querySelectorAll('button'),box=d.querySelector('section'),status=d.querySelector('[role=status]')
  close.onclick=()=>d.close()
  d.onclose=()=>d.remove()
- const pages=[{cover:'Nuestra historia'}]
+ const urls=p=>p.memories.flatMap(m=>Array.from({length:m.photo_count??Number(m.has_photo)},(_,slot)=>'/api/memory-photo?'+new URLSearchParams({plan:p.id,author:m.author,slot,v:m.revision||0})))
+ const spreads=[[{cover:'Nuestra historia'},{quote:true}]], months=new Map()
  const measure=document.createElement('canvas').getContext('2d')
- measure.font='34px Georgia'
+ measure.font='35px Georgia'
  for(const p of plans.filter(p=>p.done).sort(chronological)){
-  const lines=[]
+  const photos=urls(p), lines=[]
+  if(p.realized){
+   const month=p.realized.slice(0,7),day=Number(p.realized.slice(-2))
+   if(!months.has(month))months.set(month,{})
+   const days=months.get(month)
+   days[day]??={count:0};days[day].count++;days[day].src||=photos[0]
+  }
   for(const name of members){
-   const felt=p.memories.find(m=>m.author===name)?.felt||'Aún falta este recuerdo…'
    lines.push({name})
+   const felt=p.memories.find(m=>m.author===name)?.felt||'Aún falta este recuerdo…'
    for(const para of felt.split('\n')){
     let line=''
     for(const word of para.split(/(\s+)/)){
-     if(line&&measure.measureText(line+word).width>840){lines.push({line});line=''}
+     if(line&&measure.measureText(line+word).width>824){lines.push({line});line=''}
      for(const ch of word){
-      if(measure.measureText(line+ch).width>840){lines.push({line});line=''}
+      if(measure.measureText(line+ch).width>824){lines.push({line});line=''}
       line+=ch
      }
     }
     lines.push({line})
    }
   }
-  do{
-   let n=14
+  function take(n){
    if(lines[n-1]?.name)n--
-   pages.push({p,lines:lines.splice(0,n)})
-  }while(lines.length)
+   return lines.splice(0,n)
+  }
+  const leaves=[{p,photos,lines:photos.length>3?[]:take([22,10,12,8][photos.length])}]
+  while(lines.length)leaves.push({p,photos:[],lines:take(22)})
+  while(leaves.length)spreads.push(leaves.splice(0,2))
  }
- pages.push({cover:'Continuará…'})
- async function draw({p,lines,cover},i){
+ const calendars=Array.from(months,([month,days])=>({month,days}))
+ while(calendars.length)spreads.push(calendars.splice(0,2))
+ const pages=spreads.flat()
+ async function draw({p,lines,cover,photos,quote,month,days},i){
   const c=document.createElement('canvas')
   c.width=1000;c.height=1440
   const x=c.getContext('2d')
@@ -130,53 +141,87 @@ function openBook({members,plans}){
    write(members.join('  &  '),845,'45px Georgia',lavender)
    write('Contigo, una página más',1015,'italic 38px Georgia','#ebd8ff')
    write('—   ♥   —',1190,'38px Georgia',lavender)
-  }else{
-   write(p.title,121,'bold 54px Georgia')
-   write(p.realized?new Date(p.realized+'T12:00:00Z').toLocaleDateString('es-CO',{dateStyle:'long',timeZone:'UTC'}):'Fecha sin registrar',184,'32px Georgia')
-   const photos=p.memories.filter(m=>m.has_photo)
-   if(!photos.length)write('♡',480,'100px Georgia')
-   for(const [j,m] of photos.entries()){
-    const img=new Image()
-    img.src='/api/memory-photo?'+new URLSearchParams({plan:p.id,author:m.author})
-    await img.decode()
-    const w=850/photos.length,s=Math.min((w-60)/img.width,424/img.height)
-    const iw=img.width*s,ih=img.height*s
-    x.save()
-    x.translate(75+w*(j+.5),450)
-    x.shadowColor='#49256855';x.shadowBlur=18;x.shadowOffsetY=10
-    x.fillStyle='#fdfaff';x.fillRect(-iw/2-21,-ih/2-21,iw+42,ih+49)
-    x.shadowColor='transparent'
-    for(const [pad,color,width] of [[21,'#764592',5],[15,'#a472d3',3],[5,'#c5a0e4',5]]){
-     x.strokeStyle=color;x.lineWidth=width
-     x.strokeRect(-iw/2-pad,-ih/2-pad,iw+2*pad,ih+2*pad+7)
-    }
-    x.drawImage(img,-iw/2,-ih/2,iw,ih)
-    x.fillStyle=wine;x.beginPath();x.arc(0,ih/2+20,22,0,7);x.fill()
-    x.font='26px Georgia';x.textAlign='center';x.fillStyle='#efddff';x.fillText('♥',0,ih/2+29)
-    x.restore()
+  }else if(quote){
+   write('♡',395,'100px Georgia')
+   ;['De todos los planes','que hemos hecho,','mi favorito sigue siendo','hacerlos contigo.'].forEach((t,j)=>write(t,590+j*86,'italic 61px Georgia'))
+   write(members.join('   ·   '),1080,'34px Georgia')
+  }else if(month){
+   const [year,m]=month.split('-').map(Number)
+   const first=new Date(Date.UTC(year,m-1,1))
+   write('NUESTRO CALENDARIO',144,'30px Georgia')
+   write(first.toLocaleDateString('es-CO',{month:'long',year:'numeric',timeZone:'UTC'}),240,'italic 66px Georgia')
+   x.textAlign='center'
+   ;[...'LMXJVSD'].forEach((l,j)=>{x.font='bold 31px Georgia';x.fillText(l,128+j*124,342)})
+   for(let day=1;day<=new Date(Date.UTC(year,m,0)).getUTCDate();day++){
+    const k=(first.getUTCDay()+6)%7+day-1,cx=128+k%7*124,cy=398+Math.floor(k/7)*157,info=days[day]
+    x.fillStyle=info?'#69388d':'#ffffffaa';x.fillRect(cx-58,cy-35,116,148)
+    x.fillStyle=info?'white':wine;x.font='29px Georgia';x.fillText(day+(info?.count>1?' ×'+info.count:''),cx,cy)
+    if(info?.src)await picture(info.src,cx,cy+57,98,94,0,false)
+    else if(info)x.fillText('♥',cx,cy+67)
    }
-   lines.forEach(({name,line},k)=>write(name||line,760+k*43,name?'bold italic 37px Georgia':'34px Georgia',name?wine:'#362046',true))
-   write('♡   '+i,1375,'28px Georgia')
+  }else{
+   write(p.title,121,'bold 51px Georgia')
+   write(p.realized?new Date(p.realized+'T12:00:00Z').toLocaleDateString('es-CO',{dateStyle:'long',timeZone:'UTC'}):'Fecha sin registrar',178,'32px Georgia')
+   const n=photos.length
+   const layouts=[
+    [],[[500,480,580,470]],
+    [[286,435,380,390],[714,435,380,390]],
+    [[299,387,354,306],[701,387,354,306],[500,728,354,306]],
+    [[290,490,380,455],[710,490,380,455],[290,1050,380,455],[710,1050,380,455]],
+    [[280,406,355,350],[720,406,355,350],[500,777,355,350],[280,1148,355,350],[720,1148,355,350]],
+    [395,775,1155].flatMap(y=>[[290,y,370,337],[710,y,370,337]])
+   ]
+   for(const [j,src] of photos.entries())await picture(src,...layouts[n][j],j%2?.032:-.032,true)
+   let y=[284,818,720,965][n]
+   if(!n&&lines.length<18){
+    write('Lo que sentimos',322,'italic 56px Georgia');y=435
+   }
+   for(const row of lines){
+    write(row.name?'♡  '+row.name:row.line,y,row.name?'bold italic 37px Georgia':'35px Georgia',row.name?'#75349b':'#432658',true)
+    y+=49
+   }
   }
+  async function picture(src,cx,cy,w,h,angle,frame){
+   const img=new Image();img.src=src;await img.decode()
+   x.save();x.translate(cx,cy);x.rotate(angle)
+   if(frame){
+    x.shadowColor='#36144b50';x.shadowBlur=16;x.shadowOffsetY=8
+    x.fillStyle='white';x.fillRect(-w/2,-h/2,w,h);x.shadowColor='transparent'
+    x.fillStyle='#a875bd';x.font='23px Georgia';x.textAlign='center';x.fillText('♥',0,h/2-11)
+    w-=28;h-=56;x.translate(0,-14)
+   }
+   const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale
+   x.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,-w/2,-h/2,w,h)
+   x.restore()
+  }
+  if(!cover)write('·   '+(i+1)+'   ·',1383,'24px Georgia')
   return c
  }
  let index=-1,busy=false
  async function show(i){
-  if(busy||!pages[i])return
+  if(busy||!spreads[i])return
   busy=true;status.textContent=''
   try{
-   const page=await draw(pages[i],i),old=box.firstChild
-   if(old&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const sheet=i>index?old:page
-    box.append(i>index?page:old,sheet)
-    sheet.style.cssText='position:absolute;inset:0'
-    await sheet.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-95deg)',filter:'brightness(.55)'}],{duration:540,direction:i>index?'normal':'reverse'}).finished
+   const sheets=await Promise.all(spreads[i].map(page=>draw(page,pages.indexOf(page))))
+   const single=sheets.length===1
+   box.classList.toggle('single',single)
+   box.replaceChildren(...sheets)
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const forward=i>index,sheet=forward?sheets.at(-1):sheets[0]
+    sheet.style.transformOrigin=forward?'left':'right'
+    await sheet.animate([{transform:'rotateY('+(forward?-86:86)+'deg)',filter:'brightness(.65)'},{transform:'rotateY(0deg)',filter:'brightness(1)'}],{duration:490,easing:'ease-out'}).finished
    }
-   page.style.cssText='';box.replaceChildren(page);index=i
-   prev.disabled=!i;next.disabled=i===pages.length-1
-   d.querySelector('span').textContent=(i+1)+' / '+pages.length
-  }catch{status.textContent='No se pudo cargar la foto. Intenta de nuevo.'}
+   index=i;prev.disabled=!i;next.disabled=i===spreads.length-1
+   d.querySelector('span').textContent=(i+1)+' / '+spreads.length
+  }catch{status.textContent='No se pudo abrir esta página. Revisa la conexión e intenta de nuevo.'}
   finally{busy=false}
+ }
+ box.onclick=e=>{
+  if(e.target.tagName!=='CANVAS')return
+  const zoom=document.createElement('dialog')
+  zoom.style.cssText='width:min(96vw,680px);padding:0;border:none'
+  const copy=e.target.cloneNode();copy.style.width='100%';copy.getContext('2d').drawImage(e.target,0,0)
+  zoom.append(copy);document.body.append(zoom);zoom.onclick=()=>zoom.close();zoom.onclose=()=>zoom.remove();zoom.showModal()
  }
  prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1)
  d.onkeydown=e=>{if(e.key==='ArrowLeft')prev.click();if(e.key==='ArrowRight')next.click()}

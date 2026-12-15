@@ -28,8 +28,8 @@ export function snapshot(data){
  if(run!==generation)return;
  const cache=await caches.open(key);
  const plans=data.plans.map(({title,place,details,done,memories,id,completion_id})=>({
- title,place,details,done,memories:memories.map(({author,felt,liked,disliked,improve,has_photo,sequence})=>({
- author,felt,liked,disliked,improve,sequence,id,photo:has_photo?'/__foto/'+encodeURIComponent(completion_id)+'/'+sequence:null
+ title,place,details,done,memories:memories.map(({author,felt,liked,disliked,improve,has_photo,revision,sequence})=>({
+ author,felt,liked,disliked,improve,sequence,id,photo:has_photo?'/__foto/'+encodeURIComponent(completion_id)+'/'+sequence+'-'+revision:null
  }))}));
  const photos=plans.flatMap(p=>p.memories).filter(m=>m.photo).sort((a,b)=>b.sequence-a.sequence).slice(0,12);
  const keep=new Set(photos.map(m=>m.photo));

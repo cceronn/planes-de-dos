@@ -9,7 +9,7 @@ import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas3';
 
 import { createAgenda, showDrivingDistance } from './citas.js';
-import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js?v=3';
+import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js?v=6';
 
 const $=id=>document.getElementById(id), modal=$('modal');
 const showSignals=setupSignals(request);
@@ -17,7 +17,7 @@ const welcome = $('welcome');
 welcome.addEventListener('cancel', event => event.preventDefault());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state,completed=false,register=false, picker, plansMap, routeRequest;
-import { install, chronological } from './libro.js?v=2';
+import { install, chronological } from './libro.js?v=6';
 install(()=>state,request);
 const agenda = createAgenda(detail);
 const photos = setupPhotos();
@@ -67,13 +67,38 @@ function showWelcome() {
  }
  welcome.showModal();
 }
-function bindMemoryForm(dialog, path, plan) {
+function bindMemoryForm(dialog, path, plan, mine) {
  const form = dialog.querySelector('form');
  if(path==='complete'){
   const today=new Date(Date.now()-18000000).toISOString().slice(0,10);
   form.insertAdjacentHTML('afterbegin','<label>Fecha de realización<input required type="date" name="realized" max="'+today+'"></label>');
  }
  const errorMessage = form.querySelector('[data-error]');
+ const picker=form.elements.photo, tray=form.querySelector('[data-pics]');
+ const pics=Array.from({length:mine?.photo_count||0},(_,slot)=>({src:'/api/memory-photo?'+new URLSearchParams({plan:plan.id,author:mine.author,slot,v:mine.revision})}));
+ if(mine)for(const key of ['felt','liked','disliked','improve'])form.elements[key].value=mine[key];
+ function paint(){
+   tray.replaceChildren();
+   for(const item of pics){
+     const b=document.createElement('button'), img=new Image();
+     b.type='button';b.className='alt';b.style.cssText='width:30%;padding:5px;font-size:12px';
+     img.style.cssText='display:block;width:100%;height:75px;object-fit:cover';
+     img.src=item.src;img.alt=item.file?.name||'Foto';
+     b.append(img,'Quitar ×');tray.append(b);
+     b.onclick=()=>{if(item.file)URL.revokeObjectURL(item.src);pics.splice(pics.indexOf(item),1);paint()};
+   }
+   picker.disabled=pics.length===3;
+ }
+ if(picker){
+   picker.onchange=()=>{
+     errorMessage.textContent='';
+     if(picker.files.length+pics.length>3)errorMessage.textContent='Elige hasta '+(3-pics.length)+' fotos más.';
+     else for(const file of picker.files)pics.push({file,src:URL.createObjectURL(file)});
+     picker.value='';paint()
+   };
+   dialog.addEventListener('close',()=>pics.forEach(p=>{if(p.file)URL.revokeObjectURL(p.src)}),{once:true});
+   paint()
+ }
  form.onsubmit = async event => {
   event.preventDefault();
   const buttons = [...form.querySelectorAll('button')];
@@ -81,9 +106,23 @@ function bindMemoryForm(dialog, path, plan) {
   errorMessage.textContent = '';
   try {
    const data = Object.fromEntries(new FormData(form));
-   if (data.photo?.size) errorMessage.textContent = 'Preparando la foto…';
-   const payload = plan ? {...data, id:plan.id, version:plan.version,
-    photo:await memoryPhoto(data.photo)} : {};
+   delete data.photo;
+   if(path==='complete'&&!pics.length)throw Error('Añade al menos una foto.');
+   if(picker)picker.disabled=true;
+   const photos=[];
+   for(const pic of pics){
+     errorMessage.textContent='Preparando foto '+(photos.length+1)+' de '+pics.length+'…';
+     if(pic.file)photos.push(await memoryPhoto(pic.file));
+     else{
+       const r=await fetch(pic.src,{cache:'no-store'});
+       if(!r.ok)throw Error('No pudimos recuperar una foto. Vuelve a abrir la cita.');
+       photos.push(await new Promise((resolve,reject)=>{
+         const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;
+         r.blob().then(blob=>reader.readAsDataURL(blob)).catch(reject)
+       }));
+     }
+   }
+   const payload=plan?{...data,id:plan.id,version:plan.version,photos,revision:mine?.revision??-1}:{};
    errorMessage.textContent = '';
    await request(path, payload);
    if (path === 'complete') completed = true;
@@ -114,6 +153,7 @@ function bindMemoryForm(dialog, path, plan) {
     error(e);
    }
   } finally {
+   if(picker)picker.disabled=pics.length===3;
    buttons.forEach(button => button.disabled = false);
   }
  };
@@ -160,12 +200,16 @@ function detail(plan) {
    </div>
    <p class="route-distance" id="distance" role="status"></p>
   </section>
-  ${plan.done ? memoryDetails(plan, esc) : ''}
+  ${plan.done ? '<button id="review">Editar mi reseña y fotos</button>'+memoryDetails(plan, esc) : ''}
   <div class="actions">
    <button id="toggle">${plan.done ? 'Volver a pendientes' : 'Marcar como realizado'}</button>
    <button class="alt" id="edit">Editar</button>
    <button class="link" id="del">Eliminar</button>
   </div>`);
+ if(plan.done)$('review').onclick=()=>{
+   show('Mi recuerdo', '<p>'+esc(plan.title)+'</p>'+memoryForm(false));
+   bindMemoryForm(modal,'memory',plan,plan.memories.find(m=>m.author===state.name))
+ };
  if (pinned) {
   $('viewPin').onclick = () => {
    modal.close();

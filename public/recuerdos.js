@@ -13,15 +13,15 @@ export function memoryForm(complete) {
      <textarea name="${key}" maxlength="2000" rows="2" ${required ? 'required' : ''}></textarea>
     </label>`;
    }).join('')}
-   <label>Foto${complete ? '' : ' (opcional)'}
-    <input type="file" name="photo" accept="image/*,.heic,.heif,.dng,.tif,.tiff,.avif,.webp,.raw,.cr2,.nef,.arw" ${complete ? 'required' : ''}>
-   <small>La foto se ajusta al guardar el recuerdo.</small>
+   <label>Fotos · hasta 3${complete ? '' : ' (opcional)'}
+    <input type="file" multiple name="photo" accept="image/*,.heic,.heif,.dng,.tif,.tiff,.avif,.webp,.raw,.cr2,.nef,.arw" >
+   <small>Puedes elegirlas juntas o una por una.</small>
    </label>
-   <button>Guardar recuerdo</button><p role="alert" class="msg" data-error></p>
+   <div data-pics style="display:flex;gap:8px;justify-content:center"></div><button>Guardar recuerdo</button><p role="alert" class="msg" data-error></p>
   </form>`;
 }
 
-const MAX_BYTES = 525000;
+const MAX_BYTES = 450000;
 
 async function encodePhoto(source, width, height) {
   if (!width || !height) throw new Error('Imagen sin dimensiones');
@@ -130,8 +130,8 @@ export async function memoryPhoto(file) {
   throw new Error('No se pudo leer la foto. En iPhone, abre Fotos, toca Compartir → Opciones → Más compatible y guarda una copia en Archivos para elegirla aquí.');
 }
 
-export function memoryImage(plan, memory) {
-  const params = new URLSearchParams({plan: plan.id, author: memory.author});
+export function memoryImage(plan, memory,slot=0) {
+  const params = new URLSearchParams({plan: plan.id, author: memory.author,slot,v:memory.revision||0});
   return `<img class="memory-image" loading="lazy" src="/api/memory-photo?${params}" alt="Foto del recuerdo">`;
 }
 
@@ -140,7 +140,7 @@ export function memoryDetails(plan, esc) {
   return `<section class="memory-details"><h3>Nuestro recuerdo</h3>
    ${plan.memories.map(memory => `<article>
     <h4>${esc(memory.author)}</h4>
-    ${memory.has_photo ? memoryImage(plan, memory) : ''}
+    ${Array.from({length:memory.photo_count??Number(memory.has_photo)},(_,i)=>memoryImage(plan,memory,i)).join('')}
     <dl>${questions.filter(([key]) => memory[key]).map(([key, label]) =>
       `<div><dt>${label}</dt><dd>${esc(memory[key])}</dd></div>`).join('')}</dl>
    </article>`).join('')}
