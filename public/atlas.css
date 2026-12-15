@@ -5,7 +5,7 @@
 #atlas button,.storyPopup button{background:#f1ebfb;color:#5f3097;border:1px solid #ddd0f3;border-radius:16px;font-size:12px;padding:7px 11px;width:auto;min-height:30px}
 #atlas button[aria-pressed=true],#atlas button:hover{background:#7042ab;color:white}
 #secretCard{background:#fff0f6;padding:12px;border-radius:14px;margin-bottom:10px}
-#plansMap .rose-tiles{filter:grayscale(1) contrast(1.06)}
+#plansMap .rose-tiles{filter:grayscale(1) contrast(.95) brightness(1.015)}
 #plansMap .leaflet-popup-content-wrapper,#plansMap .leaflet-popup-tip{background:white;color:#442561}
 #plansMap .leaflet-popup-content{margin:14px;overflow-wrap:anywhere}
 .storyPopup strong,.storyPopup small,.storyPopup a{display:block;margin:7px 0}

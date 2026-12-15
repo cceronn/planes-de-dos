@@ -1,6 +1,6 @@
 import {setupPush} from './avisos.js?v=5';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
-import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas2';
+import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas3';
 
 import { createAgenda, showDrivingDistance } from './citas.js';
 import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js?v=3';

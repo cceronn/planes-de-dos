@@ -15,10 +15,10 @@ const hasPoint = ({lat, lon}) => Number.isFinite(lat) && Number.isFinite(lon)
 
 function openMap(element, onTileError) {
   const map = L.map(element, {scrollWheelZoom: false}).setView(region, 9);
-  L.tileLayer(element.id==='plansMap'?'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png':'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     className: 'rose-tiles',
-    attribution: (element.id==='plansMap'?'© CARTO · ':'')+'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).on('tileerror', onTileError).addTo(map);
   return map;
 }
