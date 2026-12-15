@@ -1,5 +1,6 @@
-import { registeredName } from './lugares.js';
-import { currentPosition } from './citas.js';
+import { registeredName, editablePlace, mapLink } from './lugares.js';
+import { memoryImage, memoryDetails } from './recuerdos.js';
+import { currentPosition, drivingDistances, showDrivingDistance } from './citas.js';
 
 
 const region = [4.83, -75.67];
@@ -14,10 +15,10 @@ const hasPoint = ({lat, lon}) => Number.isFinite(lat) && Number.isFinite(lon)
 
 function openMap(element, onTileError) {
   const map = L.map(element, {scrollWheelZoom: false}).setView(region, 9);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer(element.id==='plansMap'?'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png':'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     className: 'rose-tiles',
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    attribution: (element.id==='plansMap'?'© CARTO · ':'')+'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).on('tileerror', onTileError).addTo(map);
   return map;
 }
@@ -50,7 +51,7 @@ export function busiestArea(plans, distance) {
   return best;
 }
 
-export function createPlanMap(onOpenPlan) {
+export function createPlanMap(onOpenPlan,actions,escapeText) {
   const element = byId('plansMap');
   const status = byId('mapStatus');
   const fit = byId('allPins');
@@ -101,7 +102,7 @@ export function createPlanMap(onOpenPlan) {
       centered = true;
       locationDot?.remove();
       locationDot = L.circleMarker(coordinates, {
-        radius: 7, color: '#fffaf8', weight: 2, fillColor: '#532637', fillOpacity: 1,
+        radius: 7, color: '#fffaf8', weight: 2, fillColor: '#2673ed', fillOpacity: 1,
       }).bindTooltip('Tu ubicación').addTo(map);
       map.setView(coordinates, 15);
       feedback.textContent = 'Mapa centrado en tu ubicación.';
@@ -112,63 +113,151 @@ export function createPlanMap(onOpenPlan) {
     }
   };
 
-  function planMarker(plan) {
-    const marker = L.marker([plan.lat, plan.lon], {icon: heartIcon(plan.done), title: plan.title, alt: plan.title});
-    const popup = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = plan.title + (plan.done ? ' · Realizado' : '');
-    const place = document.createElement('p');
-    place.textContent = registeredName(plan.place) || 'Ubicación elegida en el mapa';
-    const detail = document.createElement('button');
-    detail.textContent = 'Ver plan';
-    detail.onclick = () => onOpenPlan(plan);
-    popup.append(title, place, detail);
-    return marker.bindPopup(popup);
+  const panel=element.closest('.map-panel');
+  byId('mapTitle').textContent='Nuestro mundo juntos ♡';
+  element.insertAdjacentHTML('beforebegin',`<div id="atlas">
+    <div id="secretCard" hidden></div>
+    <details><summary>Buscar y filtrar</summary><div class="fields">
+    <input type="search" placeholder="Lugar o recuerdo" aria-label="Buscar lugar o recuerdo">
+    <select aria-label="Categoría"><option value="">Todo</option><option>Pendiente</option><option>Visitado</option><option>Sorpresa</option><option>Recuerdo</option></select>
+    <select aria-label="Ciudad aproximada"></select><select aria-label="Creador"></select>
+    <label>Fecha de realización<input type="date"></label><button>Limpiar</button></div></details>
+    <div class="tools"><button>Ver recuerdos</button><button>Más cercano</button><button>Recorrido</button><button aria-pressed="false">Unir visitas</button><button>Ampliar</button></div>
+    <small role="status"></small></div>`);
+  const box=byId('atlas'), [search,kind,town,creator,date]=box.querySelectorAll('input,select');
+  const [clear,all,near,tour,join,expand]=box.querySelectorAll('button'), info=box.querySelector('small');
+  const cities=[['Manizales',5.068,-75.518,8],['Villamaría',5.045,-75.514,2],['Pereira',4.814,-75.695,9],['Dosquebradas',4.836,-75.677,4],['Armenia',4.534,-75.675,7],['Salento',4.637,-75.57,4],['Medellín',6.245,-75.57,12],['Bogotá',4.65,-74.09,19],['Cali',3.43,-76.53,12],['Pasto',1.214,-77.28,7],['La Unión',1.605,-77.131,5],['Popayán',2.44,-76.61,8],['Cartagena',10.4,-75.51,11],['Barranquilla',10.98,-74.8,10]];
+  const xy=p=>[p.lat,p.lon], key=p=>xy(p).join(','), photo=p=>p.memories?.find(m=>m.has_photo);
+  function city(p){
+    return cities.map(([name,x,y,r])=>({name,d:map.distance(xy(p),[x,y]),r}))
+      .filter(c=>c.d<c.r*1000).sort((a,b)=>a.d-b.d)[0]?.name||'Sin identificar';
   }
-
+  const category=p=>p.done?(photo(p)?'Recuerdo':'Visitado'):p.surprise?'Sorpresa':'Pendiente';
+  const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  let data=[], visits=[], line, timer, request, owner;
+  function stop(){
+    clearInterval(timer);timer=null;tour.textContent='Recorrido';
+    request?.abort();near.disabled=!visits.length;
+  }
+  function full(off=false){
+    const active=panel.classList.toggle('wideMap',!off&&!panel.classList.contains('wideMap'));
+    expand.textContent=active?'Reducir':'Ampliar';
+    requestAnimationFrame(()=>map.invalidateSize());
+  }
+  expand.onclick=()=>full();
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')full(true)});
+  function show(p){
+    const marker=markers.get(p.id);
+    if(!marker)return;
+    selectView();marker.select(p);
+    map.invalidateSize().setView(xy(p),15,{animate:!matchMedia('(prefers-reduced-motion: reduce)').matches});
+    marker.openPopup();
+  }
+  function pin(list){
+    const p=list.find(x=>category(x)==='Recuerdo')||list[0], type=category(p);
+    const [color,symbol]={Pendiente:['#7945bc','●'],Visitado:['#008663','✓'],Sorpresa:['#d92e82','🎁'],Recuerdo:['#b78317','']}[type];
+    const html=type==='Recuerdo'?'<div class="snap">'+memoryImage(p,photo(p))+'</div>':'<div class="needle" style="background:'+color+'"><span>'+symbol+'</span></div>';
+    const marker=L.marker(xy(p),{title:type+' · '+p.title,icon:L.divIcon({className:'atlasPin '+type,html,iconSize:[40,46],iconAnchor:[20,46],popupAnchor:[0,-42]})});
+    let index=0, controller;
+    function content(){
+      controller?.abort();controller=new AbortController();
+      const x=list[index], div=document.createElement('div');
+      div.className='storyPopup';
+      function add(tag,text,click){
+        const el=document.createElement(tag);el.textContent=text;
+        if(click)el.onclick=click;div.append(el);return el;
+      }
+      if(list.length>1){
+        const shift=n=>{index=(index+n+list.length)%list.length;marker.setPopupContent(content())};
+        add('button','‹',()=>shift(-1));add('span',' '+(index+1)+' / '+list.length+' ');add('button','›',()=>shift(1));
+      }
+      add('strong',x.title+(x.done?' ♡':''));
+      add('small',[category(x),editablePlace(x.place),x.author,x.realized].filter(Boolean).join(' · '));
+      if(x.done)div.insertAdjacentHTML('beforeend',memoryDetails(x,escapeText));
+      const distance=add('small','');
+      add('button','Distancia por carretera',()=>showDrivingDistance(x,distance,controller.signal));
+      const link=add('a','Google Maps');link.href=mapLink(x);link.target='_blank';link.rel='noopener';
+      const action=(label,fn)=>add('button',label,()=>{stop();full(true);map.closePopup();fn(x)});
+      action(x.privateGift?'Ver sorpresa':'Ver plan',x.privateGift?actions.gift:onOpenPlan);
+      if(x.done){action('Ver en el álbum',actions.album);action('Repetir cita',actions.repeat)}
+      return div;
+    }
+    marker.bindPopup(content,{maxWidth:235,maxHeight:Math.max(160,Math.min(330,element.clientHeight-110)),autoPanPadding:[12,15]});
+    marker.select=x=>{index=list.indexOf(x);if(index<0)index=0;if(marker.isPopupOpen())marker.setPopupContent(content())};
+    marker.on('popupclose',()=>controller?.abort());
+    marker.on('click',stop);
+    return marker;
+  }
+  function drawLine(){
+    line?.remove();
+    if(join.getAttribute('aria-pressed')==='true'&&visits.length>1)
+      line=L.polyline(visits.map(xy),{color:'#7740bb',weight:3,dashArray:'6 7',interactive:false}).addTo(map);
+  }
+  join.onclick=()=>{join.setAttribute('aria-pressed',String(join.getAttribute('aria-pressed')!=='true'));drawLine()};
+  function renderPins(zoom=true){
+    stop();group.clearLayers();markers.clear();
+    const visible=data.filter(p=>(!kind.value||category(p)===kind.value)&&(!town.value||p.city===town.value)&&(!creator.value||p.author===creator.value)&&(!date.value||p.realized===date.value)&&normalize([p.title,p.place,p.details,p.city,...(p.memories||[]).flatMap(m=>[m.felt,m.liked,m.disliked,m.improve])].join(' ')).includes(normalize(search.value.trim())));
+    const places=new Map();
+    for(const p of visible){if(!places.has(key(p)))places.set(key(p),[]);places.get(key(p)).push(p)}
+    for(const list of places.values()){
+      const marker=pin(list).addTo(group);
+      for(const p of list)markers.set(p.id,marker);
+    }
+    visits=visible.filter(p=>p.done).reverse().sort((a,b)=>(a.realized||'9999').localeCompare(b.realized||'9999'));
+    fit.disabled=!visible.length;all.disabled=near.disabled=tour.disabled=!visits.length;
+    info.textContent=visible.length+' de '+data.length+' citas con ubicación';
+    drawLine();
+    if(visible.length&&zoom)fit.click();
+    else if(!centered&&visible.length){
+      centered=true;map.fitBounds(busiestArea(visible,(a,b)=>map.distance(xy(a),xy(b))).map(xy),{padding:[45,45],maxZoom:13});
+    }
+  }
+  box.oninput=()=>renderPins();
+  clear.onclick=()=>{for(const field of [search,kind,town,creator,date])field.value='';renderPins()};
+  all.onclick=()=>{stop();selectView();map.fitBounds(visits.map(xy),{padding:[45,45],maxZoom:15})};
+  near.onclick=async()=>{
+    stop();const ctrl=request=new AbortController();near.disabled=true;info.textContent='Calculando rutas…';
+    try{
+      const pos=await currentPosition();
+      if(ctrl.signal.aborted)return;
+      const distances=await drivingDistances(visits,pos,ctrl.signal);
+      if(ctrl.signal.aborted)return;
+      const meters=p=>distances.get(p.lon+','+p.lat)??Infinity;
+      const closest=[...visits].sort((a,b)=>meters(a)-meters(b))[0];
+      if(!Number.isFinite(meters(closest)))throw Error('No hay rutas disponibles.');
+      show(closest);info.textContent=(meters(closest)/1000).toFixed(1)+' km por carretera';
+    }catch(e){if(!ctrl.signal.aborted)info.textContent=e.message}
+    finally{if(!ctrl.signal.aborted)near.disabled=false}
+  };
+  tour.onclick=()=>{
+    if(timer)return stop();
+    stop();let i=0;
+    const next=()=>{show(visits[i++]);if(i===visits.length)stop()};
+    timer=setInterval(next,5500);tour.textContent='Detener';next();
+  };
+  map.on('dragstart',stop);
   return {
-    update(plans) {
-      const mapped = plans.filter(hasPoint);
-      const missing = plans.filter(plan => plan.place && !hasPoint(plan)).length;
-      description = (mapped.length === 1 ? '1 plan en el mapa.' : mapped.length + ' planes en el mapa.')
-        + (missing ? ' ' + missing + (missing === 1 ? ' lugar por ubicar.' : ' lugares por ubicar.') : '');
-      if (mapped.some(p=>p.done)) description += ' En gris, los realizados.';
-      updateStatus();
-      const signature = JSON.stringify(mapped);
-      if (signature === previous) return;
-      previous = signature;
-      group.clearLayers();
-      markers.clear();
-      for (const plan of mapped) {
-        const marker = planMarker(plan).addTo(group);
-        marker.getElement()?.setAttribute('aria-label', plan.title + (plan.done ? ', realizado' : ', pendiente'));
-        markers.set(plan.id, marker);
+    update(plans,gifts,user,active){
+      if(!active){stop();full(true)}
+      if(owner!==user){owner=user;centered=false;previous=null;locationDot?.remove();locationRequest++;for(const field of [search,kind,town,creator,date])field.value=''}
+      const signature=JSON.stringify([plans,gifts]);
+      if(previous===signature)return;previous=signature;
+      const card=byId('secretCard');
+      card.hidden=!gifts.some(g=>!g.mine);card.textContent='🎁 Hay una sorpresa para ti. Su destino sigue en secreto.';
+      data=[...plans,...gifts.filter(g=>g.mine).map(g=>({...g,author:g.name,privateGift:true,surprise:true}))].filter(hasPoint).map(p=>({...p,city:city(p)}));
+      for(const [field,prop,label] of [[town,'city','Ciudad aproximada'],[creator,'author','Quién lo creó']]){
+        const value=field.value;field.replaceChildren(new Option(label,''));
+        for(const v of [...new Set(data.map(p=>p[prop]))].sort())field.add(new Option(v,v));
+        field.value=value;if(field.selectedIndex<0)field.selectedIndex=0;
       }
-      fit.disabled = !mapped.length;
-      if (!centered && mapped.length) {
-        centered = true;
-        const area = busiestArea(mapped, (a, b) => map.distance([a.lat, a.lon], [b.lat, b.lon]));
-        const points = area.map(plan => [plan.lat, plan.lon]);
-        map.fitBounds(points, {padding: [42, 42], maxZoom: 13});
-      }
+      const done=data.filter(p=>p.done);
+      description=new Set(done.map(key)).size+' lugares visitados · '+new Set(done.map(p=>p.city).filter(c=>c!=='Sin identificar')).size+' ciudades estimadas · '+done.filter(photo).length+' recuerdos';
+      updateStatus();renderPins(false);
     },
-    focus(plan) {
-      if (!hasPoint(plan)) return;
-      selectView();
-      preview?.remove();
-      preview = null;
-      const marker = markers.get(plan.id) || (preview = planMarker(plan).addTo(map));
-      if (preview) marker.once('popupclose', () => {
-        marker.remove();
-        if (preview === marker) preview = null;
-      });
-      element.scrollIntoView({block: 'nearest'});
-      map.invalidateSize().setView(marker.getLatLng(), 15);
-      marker.openPopup();
-      marker.getElement()?.focus({preventScroll: true});
-    },
+    focus(plan){if(!hasPoint(plan))return;stop();if(!markers.has(plan.id))clear.click();show(plan)}
   };
 }
+
 
 const geocodingCache = new Map();
 let nextSearchTime = 0;

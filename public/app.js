@@ -1,6 +1,6 @@
 import {setupPush} from './avisos.js?v=5';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
-import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=3';
+import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas2';
 
 import { createAgenda, showDrivingDistance } from './citas.js';
 import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js?v=3';
@@ -27,7 +27,7 @@ async function refresh(){try{state=await request('state');offset=state.clock-Dat
  const url=new URL(location.href),id=url.searchParams.get('cita');
  if(id&&!welcome.open&&!modal.open&&state.giftSeen){
  url.searchParams.delete('cita');history.replaceState(null,'',url);
- const plan=state.plans.find(p=>p.id===id);if(plan)detail(plan);
+ const plan=state.plans.find(p=>p.id===id);if(plan&&Number.isFinite(plan.lat)&&Number.isFinite(plan.lon)){navigate('mapa');plansMap.focus(plan)}else if(plan)detail(plan);
  }
  }catch(e){if(e.status===401){state=null;welcome.close();$('auth').hidden=false;$('board').hidden=true;$('exit').hidden=true;photos.sync()}else throw e}}
 function showWelcome() {
@@ -111,8 +111,12 @@ function albumCover(plan) {
 }
 function render(){
  updatePages();
- if(page==="mapa") plansMap ??= createPlanMap(detail);
- plansMap?.update(state.plans);
+ if(page==="mapa") plansMap ??= createPlanMap(detail,{
+ gift:manageGift,
+ album:p=>{navigate('album');document.querySelector('#frames [data-id="'+CSS.escape(String(p.id))+'"]')?.scrollIntoView({block:'center'});detail(p)},
+ repeat:p=>editor({},{title:p.title,details:p.details,place:p.place,lat:p.lat,lon:p.lon})
+ },esc);
+ plansMap?.update(state.plans,state.surprises,state.name,page==='mapa');
  agenda.update(state.plans);
  const items=state.plans.filter(p=>!!p.done===completed);if(completed)items.sort(chronological);$('members').textContent=state.members.join(' · ');
  for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Realizados']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}

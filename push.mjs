@@ -80,7 +80,7 @@ export async function notify(db,me,origin,event,id){
  const {results}=await db.prepare('SELECT d.* FROM push_devices d JOIN sessions s ON s.token=d.session_hash JOIN accounts a ON a.name=s.name WHERE a.room=? AND a.slot<>? AND s.expires>?').bind(me.room,me.slot,Date.now()).all();
  if(!results.length)return {devices:0,accepted:0,errors:[]};
  const k=await keys(db);
- const sent=await Promise.allSettled(results.map(d=>send(db,d,k,origin,{event,id})));
+ const sent=await Promise.allSettled(results.map(d=>send(db,d,k,origin,{event,id,sender:me.name})));
  const errors=sent.filter(r=>r.status==='rejected').map(r=>r.reason?.http||r.reason?.stage||'servidor');
  if(errors.length)console.warn('Falló Web Push',errors);
  return {devices:results.length,accepted:results.length-errors.length,errors};
