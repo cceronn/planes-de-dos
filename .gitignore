@@ -11,3 +11,9 @@ node_modules/
 .idea/
 local.properties
 build/
+public/fotos/
+privado/
+*.sql.bak
+backup*.sql
+playwright-report/
+test-results/

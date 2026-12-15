@@ -1,0 +1,27 @@
+name: Verificación
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run lint
+      - run: npx wrangler deploy --dry-run --outdir .wrangler/check
+      - run: node scripts/android.mjs "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1 && npx playwright install chromium
+      - name: Dos sesiones y tres tamaños de pantalla en local
+        run: |
+          npx wrangler d1 migrations apply DB --local
+          npm run preview > /tmp/planes.log 2>&1 &
+          for i in {1..40}; do curl -fsS http://127.0.0.1:8791/ >/dev/null && break; sleep 1; done
+          npm run live
+          node scripts/ui.mjs

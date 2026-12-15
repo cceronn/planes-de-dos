@@ -1,18 +1,117 @@
-body:has(#board[hidden]) #sendLove{display:none}
-#sendLove{position:fixed;z-index:1499;right:18px;bottom:calc(106px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;padding:0;background:linear-gradient(140deg,#8042b4,#6233a0);color:white;font:30px Georgia;box-shadow:0 5px 18px #48227044;border:2px solid #fff}
-#loveBox{width:min(94vw,520px);max-height:82dvh;overflow:auto;padding:22px 16px;border:0;border-radius:26px;background:#fffaff;color:#49285e;text-align:center}
-#loveBox::backdrop{background:#29173c99}
-#loveBox h2{margin:0 32px 12px;font: bold 24px Georgia;color:#572f80}
-#loveBox .dismiss{position:absolute;right:9px;top:10px;background:none;color:#572f80;font-size:24px;padding:4px;width:40px}
-#loveBox .gestures{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-#loveBox .gesture{display:flex;align-items:center;text-align:left;gap:8px;background:#f3e9fd;color:#522c69;border:1px solid #e8d4f5;border-radius:14px;font:600 14px/1.25 system-ui;padding:10px;min-height:58px}
-#loveBox .gesture:hover{background:#ead6fc}
-#loveBox .gesture:disabled{opacity:.6}
-#loveBox span{font-size:22px}
-#loveBox article div{font-size:64px;animation:beatLove 1.2s ease twice}
-#loveBox article button{width:auto;margin:8px;background:#703e94;color:white}
-#loveBox article button:first-of-type{background:#eee1f7;color:#502b70}
-#loveBox details{padding:12px;text-align:left;cursor:pointer}
-#loveBox [role=status]:not(:empty){position:sticky;bottom:0;background:#592d78;color:white;border-radius:16px;padding:10px;margin:0}
-@keyframes beatLove{50%{transform:scale(1.15)}}
-@media(prefers-reduced-motion:reduce){#loveBox article div{animation:none}}
+body:has(#board[hidden]) #sendLove {
+  display: none;
+}
+#sendLove {
+  position: fixed;
+  z-index: 1499;
+  right: 18px;
+  bottom: calc(106px + env(safe-area-inset-bottom));
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  padding: 0;
+  background:
+    linear-gradient(
+      140deg,
+      #8042b4,
+      #6233a0);
+  color: white;
+  font: 30px Georgia;
+  box-shadow: 0 5px 18px #48227044;
+  border: 2px solid #fff;
+}
+#loveBox {
+  width: min(94vw, 520px);
+  max-height: 82dvh;
+  overflow: auto;
+  padding: 22px 16px;
+  border: 0;
+  border-radius: 26px;
+  background: #fffaff;
+  color: #49285e;
+  text-align: center;
+}
+#loveBox::backdrop {
+  background: #29173c99;
+}
+#loveBox h2 {
+  margin: 0 32px 12px;
+  font: bold 24px Georgia;
+  color: #572f80;
+}
+#loveBox .dismiss {
+  position: absolute;
+  right: 9px;
+  top: 10px;
+  background: none;
+  color: #572f80;
+  font-size: 24px;
+  padding: 4px;
+  width: 40px;
+}
+#loveBox .gestures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0;
+}
+#loveBox .gesture {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  background: #f3e9fd;
+  color: #522c69;
+  border: 1px solid #e8d4f5;
+  border-radius: 14px;
+  font: 600 14px/1.25 system-ui;
+  padding: 10px;
+  min-height: 58px;
+}
+#loveBox .gesture:hover {
+  background: #ead6fc;
+}
+#loveBox .gesture:disabled {
+  opacity: .6;
+}
+#loveBox span {
+  font-size: 22px;
+}
+#loveBox article div {
+  font-size: 64px;
+  animation: beatLove 1.2s ease twice;
+}
+#loveBox article button {
+  width: auto;
+  margin: 8px;
+  background: #703e94;
+  color: white;
+}
+#loveBox article button:first-of-type {
+  background: #eee1f7;
+  color: #502b70;
+}
+#loveBox details {
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+#loveBox [role=status]:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  background: #592d78;
+  color: white;
+  border-radius: 16px;
+  padding: 10px;
+  margin: 0;
+}
+@keyframes beatLove {
+  50% {
+    transform: scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loveBox article div {
+    animation: none;
+  }
+}
