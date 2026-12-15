@@ -33,6 +33,11 @@ export function install(state,request){
  $('bookOpen').onclick=()=>openBook(state())
 }
 
+export function chronological(a,b){
+ const date=p=>p.realized||'9999-99-99';
+ const first=p=>p.memories?.[0]?.sequence??Number.MAX_SAFE_INTEGER;
+ return date(a).localeCompare(date(b)) || first(a)-first(b);
+}
 function openBook({members,plans}){
  const d=document.createElement('dialog')
  d.id='ourBook'
@@ -52,7 +57,7 @@ function openBook({members,plans}){
  const pages=[{cover:'Nuestra historia'}]
  const measure=document.createElement('canvas').getContext('2d')
  measure.font='34px Georgia'
- for(const p of plans.filter(p=>p.done).sort((a,b)=>(a.realized||'').localeCompare(b.realized||''))){
+ for(const p of plans.filter(p=>p.done).sort(chronological)){
   const lines=[]
   for(const name of members){
    const felt=p.memories.find(m=>m.author===name)?.felt||'Aún falta este recuerdo…'

@@ -1,6 +1,6 @@
-import {setupPush} from './avisos.js';
+import {setupPush} from './avisos.js?v=2';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
-import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js';
+import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=2';
 
 import { createAgenda, showDrivingDistance } from './citas.js';
 import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js?v=3';
@@ -10,7 +10,7 @@ const welcome = $('welcome');
 welcome.addEventListener('cancel', event => event.preventDefault());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state,completed=false,register=false, picker, plansMap, routeRequest;
-import { install } from './libro.js';
+import { install, chronological } from './libro.js?v=2';
 install(()=>state,request);
 const agenda = createAgenda(detail);
 const photos = setupPhotos();
@@ -112,7 +112,7 @@ function render(){
  plansMap ??= createPlanMap(detail);
  plansMap.update(state.plans);
  agenda.update(state.plans);
- const items=state.plans.filter(p=>!!p.done===completed);$('members').textContent=state.members.join(' · ');
+ const items=state.plans.filter(p=>!!p.done===completed);if(completed)items.sort(chronological);$('members').textContent=state.members.join(' · ');
  for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Realizados']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}
  $('list').innerHTML=items.length?items.map(p=>'<button class="card" data-plan="'+esc(p.id)+'"><h3>'+esc(p.title)+'</h3>'+albumCover(p)+'<p>'+esc(p.details.slice(0,85)||(p.place||Number.isFinite(p.lat)?'Ver ubicación':'Lugar por definir'))+'</p></button>').join(''):'<div class="empty"><h3>'+(completed?'Aquí quedarán sus recuerdos':'¿Qué les gustaría hacer juntos?')+'</h3><p>'+(completed?'Marquen un plan como realizado para verlo aquí.':'Guarden su primera idea, incluso si todavía no tiene fecha.')+'</p></div>'}
 $('list').onclick=e=>{const id=e.target.closest('[data-plan]')?.dataset.plan;if(id)detail(state.plans.find(p=>p.id===id))};

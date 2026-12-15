@@ -4,7 +4,7 @@ const registration='serviceWorker' in navigator?navigator.serviceWorker.register
 export async function setupPush(request){
  if(started)return;
  started=true;
- const btn=el('enablePush'),test=el('tryPush'),status=el('pushStatus');
+ const btn=el('enablePush'),status=el('pushStatus');
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  if(standalone)el('how').hidden=true;
  if(!registration||!('PushManager' in window)||!('Notification' in window)){
@@ -13,7 +13,7 @@ export async function setupPush(request){
  let sub,active=false;
  const call=action=>request('push',{action,subscription:sub});
  function display(on){
- active=on;btn.disabled=false;btn.textContent=on?'Desactivar avisos':'Activar avisos';test.hidden=!on;
+ active=on;btn.disabled=false;btn.textContent=on?'Desactivar avisos':'Activar avisos';
  status.textContent=on?'Avisos activos en este dispositivo.':'Avisos desactivados en este dispositivo.';
  }
  try{
@@ -22,7 +22,7 @@ export async function setupPush(request){
  sub=await manager.getSubscription();
  display(sub&& (await call('status')).active);
  btn.onclick=async()=>{
- btn.disabled=test.disabled=true;
+ btn.disabled=true;
  try{
  if(active){await call('off');display(false);await sub.unsubscribe();sub=null;return}
  if(await Notification.requestPermission()!=='granted')throw Error('Permite las notificaciones de Planes de Dos en los ajustes del dispositivo.');
@@ -31,12 +31,8 @@ export async function setupPush(request){
  if(sub&&String(new Uint8Array(sub.options.applicationServerKey))!==String(applicationServerKey)){await sub.unsubscribe();sub=null}
  sub=sub||await manager.subscribe({userVisibleOnly:true,applicationServerKey});
  await call('on');display(true);
- }catch(e){status.textContent=e.message}finally{btn.disabled=test.disabled=false}
+ }catch(e){status.textContent=e.message}finally{btn.disabled=false}
  };
- test.onclick=async()=>{
- test.disabled=true;
- try{await call('test');status.textContent='Prueba enviada. Comprueba tus notificaciones.'}
- catch(e){status.textContent=e.message}finally{test.disabled=false}
- };
+
  }catch(e){status.textContent=e.message;started=false}
 }

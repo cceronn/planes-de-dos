@@ -140,7 +140,7 @@ body:has(#auth:not([hidden])) header b span {
   .login-photos img { transition: none; }
 }
 
-</style><link rel="stylesheet" href="/cuaderno.css"><header><b><span aria-hidden="true">♥</span> Lo que nos queda por vivir</b><button hidden class="link" id="exit">Salir</button></header><main>
+</style><link rel="stylesheet" href="/cuaderno.css?v=2"><header><b><span aria-hidden="true">♥</span> Lo que nos queda por vivir</b><button hidden class="link" id="exit">Salir</button></header><main>
 <section class="hero"><h1>Por hacer juntos.</h1><p>Un lugar para guardar las ideas de los dos y elegir su próxima salida.</p></section>
 <div class="login-layout"><section id="auth" class="box auth"><span class="login-mark" aria-hidden="true">♥</span><h2 id="authTitle">Iniciar sesión</h2><form id="authForm"><label>Usuario<input id="username" autocapitalize="none" required autocomplete="username"></label><label>Contraseña<input id="pass" type="password" required autocomplete="current-password"></label><label hidden id="codeLabel">Código privado de activación<input id="code" type="password" autocomplete="off"></label><button hidden type="button" class="link" id="forgot">¿Olvidaste tu contraseña?</button><div class="actions"><button id="enter">Entrar</button><button type="button" class="link" id="switchAuth">Activar mi cuenta</button></div></form></section>
 
@@ -165,11 +165,10 @@ body:has(#auth:not([hidden])) header b span {
     <div><span id="members"></span><h2 id="boardTitle">Nuestros planes</h2></div>
     <button id="add">+ Nuevo plan</button>
   </div>
-  <details id="alerts" style="background:#fff6fc;color:#52235e;border:1px solid #ead5ee;border-radius:18px;padding:12px 16px;margin:10px 0 18px">
-<summary style="cursor:pointer;font-weight:600">💜 Instalar y recibir avisos</summary>
+  <details id="alerts"><summary>Instalación y avisos</summary>
 <p id="how">En iPhone abre Safari → Compartir → Añadir a pantalla de inicio. En Android abre Chrome → ⋮ → Instalar aplicación o Añadir a pantalla de inicio. Luego abre el icono e inicia sesión.</p>
-<p>Te avisaremos cuando tu pareja haga cambios en los planes o el álbum. Los detalles quedan dentro de la app.</p>
-<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="enablePush" disabled>Activar avisos</button><button id="tryPush" hidden>Enviar prueba</button></div>
+<p>Te avisaremos cuando tu pareja cree o complete un plan o añada un recuerdo. Los detalles quedan dentro de la app.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="enablePush" disabled>Activar avisos</button></div>
 <p id="pushStatus" role="status"></p></details>
 <div class="board-layout">
     <section class="journal-panel" aria-label="Lista de planes">
@@ -255,4 +254,4 @@ body:has(#auth:not([hidden])) header b span {
   }
 </script>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="/app.js?v=push1"></script></html>
+<script type="module" src="/app.js?v=push2"></script></html>

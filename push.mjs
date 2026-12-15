@@ -46,8 +46,7 @@ async function send(db,d,k,origin,message){
  if(!res.ok)throw Error('Push '+res.status);
 }
 export async function manage(db,token,b,origin,fail){
- const k=await keys(db);
- if(b.action==='key')return {key:k.public_key};
+ if(b.action==='key')return {key:(await keys(db)).public_key};
  const {endpoint,keys:client}=b.subscription||{};
  try{
  if(typeof endpoint!=='string'||endpoint.length>2048||!valid(endpoint)||decode(client.auth).length!==16||decode(client.p256dh).length!==65)throw Error();
@@ -61,10 +60,6 @@ export async function manage(db,token,b,origin,fail){
  if(b.action==='off'){
  await db.prepare('DELETE FROM push_devices WHERE endpoint=? AND session_hash=?').bind(endpoint,token).run();
  return {active:false};
- }
- if(b.action==='test'){
- if(!row)fail(400,'Vuelve a activar los avisos.');
- try{await send(db,row,k,origin,{event:'test'})}catch{fail(502,'No se pudo enviar la prueba. Desactiva y vuelve a activar los avisos.')}
  }
  return {active:!!row};
 }

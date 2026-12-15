@@ -59,8 +59,8 @@ export async function api(req,env,ctx){
   const [members, plans, memories] = await env.DB.batch([
    sql('SELECT name FROM accounts WHERE room=?',room),
    sql('SELECT id,title,details,place,lat,lon,day,done,version,author,realized,completion_id FROM plans WHERE room=? ORDER BY rowid DESC',room),
-   sql(`SELECT m.plan_id,m.author,m.felt,m.liked,m.disliked,m.improve,(m.photo IS NOT NULL) AS has_photo
-        FROM memories m JOIN plans p ON p.completion_id=m.completion_id WHERE p.room=? AND p.done=1`,room)
+   sql(`SELECT m.rowid AS sequence,m.plan_id,m.author,m.felt,m.liked,m.disliked,m.improve,(m.photo IS NOT NULL) AS has_photo
+        FROM memories m JOIN plans p ON p.completion_id=m.completion_id WHERE p.room=? AND p.done=1 ORDER BY m.rowid ASC`,room)
   ]);
   const byPlan = new Map();
   for(const memory of memories.results){
@@ -100,7 +100,10 @@ export async function api(req,env,ctx){
 
  if(path==='push')return reply(await manage(env.DB,token,b,new URL(req.url).origin,fail));
  const success=(id=b.id)=>{
-  ctx.waitUntil(notify(env.DB,me,new URL(req.url).origin,path==='save'?(b.id?'edit':'create'):path,path==='delete'?null:id).catch(()=>console.warn('No se pudo notificar')));
+  const event=path==='save'&&!b.id?'create':path;
+  if(['create','complete','memory'].includes(event)){
+   ctx.waitUntil(notify(env.DB,me,new URL(req.url).origin,event,id).catch(()=>console.warn('No se pudo notificar')));
+  }
   return reply({ok:true});
  };
  if(path==='save'){

@@ -22,9 +22,9 @@ function openMap(element, onTileError) {
   return map;
 }
 
-function heartIcon() {
+function heartIcon(done=false) {
   return L.divIcon({
-    className: 'heart-pin', html: '<span aria-hidden="true">♥</span>',
+    className: done ? 'heart-pin is-done' : 'heart-pin', html: '<span aria-hidden="true">♥</span>',
     iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -15],
   });
 }
@@ -113,10 +113,10 @@ export function createPlanMap(onOpenPlan) {
   };
 
   function planMarker(plan) {
-    const marker = L.marker([plan.lat, plan.lon], {icon: heartIcon(), title: plan.title, alt: plan.title});
+    const marker = L.marker([plan.lat, plan.lon], {icon: heartIcon(plan.done), title: plan.title, alt: plan.title});
     const popup = document.createElement('div');
     const title = document.createElement('strong');
-    title.textContent = plan.title;
+    title.textContent = plan.title + (plan.done ? ' · Realizado' : '');
     const place = document.createElement('p');
     place.textContent = registeredName(plan.place) || 'Ubicación elegida en el mapa';
     const detail = document.createElement('button');
@@ -128,11 +128,11 @@ export function createPlanMap(onOpenPlan) {
 
   return {
     update(plans) {
-      const pending = plans.filter(plan => !plan.done);
-      const mapped = pending.filter(hasPoint);
-      const missing = pending.filter(plan => plan.place && !hasPoint(plan)).length;
+      const mapped = plans.filter(hasPoint);
+      const missing = plans.filter(plan => plan.place && !hasPoint(plan)).length;
       description = (mapped.length === 1 ? '1 plan en el mapa.' : mapped.length + ' planes en el mapa.')
         + (missing ? ' ' + missing + (missing === 1 ? ' lugar por ubicar.' : ' lugares por ubicar.') : '');
+      if (mapped.some(p=>p.done)) description += ' En gris, los realizados.';
       updateStatus();
       const signature = JSON.stringify(mapped);
       if (signature === previous) return;
@@ -141,7 +141,7 @@ export function createPlanMap(onOpenPlan) {
       markers.clear();
       for (const plan of mapped) {
         const marker = planMarker(plan).addTo(group);
-        marker.getElement()?.setAttribute('aria-label', plan.title);
+        marker.getElement()?.setAttribute('aria-label', plan.title + (plan.done ? ', realizado' : ', pendiente'));
         markers.set(plan.id, marker);
       }
       fit.disabled = !mapped.length;
