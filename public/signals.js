@@ -1,7 +1,7 @@
 import {options} from './gestures.js';
 export function setupSignals(request){
  const link=document.createElement('link');
- link.rel='stylesheet';link.href='/signals.css';document.head.append(link);
+ link.rel='stylesheet';link.href='/signals.css?v=violeta8';document.head.append(link);
  const heart=document.createElement('button'), box=document.createElement('dialog');
  heart.id='sendLove';heart.textContent='♥';heart.setAttribute('aria-label','Señales de amor');
  box.id='loveBox';box.setAttribute('aria-label','Señales de amor');

@@ -54,7 +54,7 @@ export function setupDestiny({request,refresh,detail,getState,visible}){
    const bit=document.createElement('i');
    bit.textContent=i%3?'▪':'♥';
    bit.style.left=Math.random()*100+'%';
-   bit.style.color=['#ad69dc','#e85e95','#e2ae49'][i%3];
+   bit.style.color=['#ad69dc','#733ac3','#c99aff'][i%3];
    stage.append(bit);
    bit.animate([{transform:'translateY(-30px)'},{transform:'translateY(220px) rotate(340deg)'}],{duration:1100+Math.random()*800}).onfinish=()=>bit.remove();
   }

@@ -102,7 +102,7 @@ export function createPlanMap(onOpenPlan,actions,escapeText) {
       centered = true;
       locationDot?.remove();
       locationDot = L.circleMarker(coordinates, {
-        radius: 7, color: '#fffaf8', weight: 2, fillColor: '#2673ed', fillOpacity: 1,
+        radius: 7, color: '#fdfaff', weight: 2, fillColor: '#633aff', fillOpacity: 1,
       }).bindTooltip('Tu ubicación').addTo(map);
       map.setView(coordinates, 15);
       feedback.textContent = 'Mapa centrado en tu ubicación.';
@@ -155,7 +155,7 @@ export function createPlanMap(onOpenPlan,actions,escapeText) {
   }
   function pin(list){
     const p=list.find(x=>category(x)==='Recuerdo')||list[0], type=category(p);
-    const [color,symbol]={Pendiente:['#7945bc','●'],Visitado:['#008663','✓'],Sorpresa:['#d92e82','🎁'],Recuerdo:['#b78317','']}[type];
+    const [color,symbol]={Pendiente:['#7741bd','●'],Visitado:['#43216b','✓'],Sorpresa:['#962cb5','🎁'],Recuerdo:['#9756cb','']}[type];
     const html=type==='Recuerdo'?'<div class="snap">'+memoryImage(p,photo(p))+'</div>':'<div class="needle" style="background:'+color+'"><span>'+symbol+'</span></div>';
     const marker=L.marker(xy(p),{title:type+' · '+p.title,icon:L.divIcon({className:'atlasPin '+type,html,iconSize:[40,46],iconAnchor:[20,46],popupAnchor:[0,-42]})});
     let index=0, controller;

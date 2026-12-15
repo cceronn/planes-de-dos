@@ -44,7 +44,7 @@ function openBook({members,plans}){
  d.innerHTML=`<style>
  #ourBook{background:linear-gradient(150deg,#f7edff,#e2cefa);color:#492465;padding:14px;width:min(96vw,540px,59dvh);max-height:96dvh;text-align:center;border:none;border-radius:18px}
  #ourBook::backdrop{background:#190832db}
- #ourBook section{position:relative;perspective:1300px;margin:12px 5px;background:#40205e;box-shadow:0 0 0 5px #532482,3px 4px #ecd5ae,6px 7px #9c77bf,0 10px 24px #31134a77}
+ #ourBook section{position:relative;perspective:1300px;margin:12px 5px;background:#40205e;box-shadow:0 0 0 5px #532482,3px 4px #dfc8ff,6px 7px #9c77bf,0 10px 24px #31134a77}
  #ourBook canvas{display:block;width:100%;transform-origin:left;backface-visibility:hidden}
  #ourBook nav{display:flex;align-items:center;justify-content:space-between;gap:5px}
  #ourBook button{background:#663399;color:white;border:1px solid #9871bd;border-radius:22px;width:auto;padding:8px 13px;font-size:14px}
@@ -85,16 +85,16 @@ function openBook({members,plans}){
   const c=document.createElement('canvas')
   c.width=1000;c.height=1440
   const x=c.getContext('2d')
-  const wine='#552279',gold='#ffdda9'
+  const wine='#552279',lavender='#ebdcff'
   const paper=x.createLinearGradient(0,0,850,1440)
   paper.addColorStop(0,cover?'#321456':'#eadbff')
   paper.addColorStop(.48,cover?'#7741a5':'#fff9ff')
   paper.addColorStop(1,cover?'#361253':'#f2e2ff')
   x.fillStyle=paper;x.fillRect(0,0,1000,1440)
-  x.strokeStyle=cover?gold:'#bd94d6'
+  x.strokeStyle=cover?lavender:'#bd94d6'
   for(const m of [32,43])x.strokeRect(m,m,1000-2*m,1440-2*m)
   const shade=x.createLinearGradient(0,0,95,0)
-  shade.addColorStop(0,'#29102380');shade.addColorStop(.38,'#29102323');shade.addColorStop(1,'transparent')
+  shade.addColorStop(0,'#29104380');shade.addColorStop(.38,'#29104323');shade.addColorStop(1,'transparent')
   x.fillStyle=shade;x.fillRect(0,0,95,1440)
   function write(t,y,font,color=wine,left=false){
    x.font=font;x.fillStyle=color;x.textAlign=left?'left':'center';x.fillText(t,left?80:500,y,840)
@@ -105,7 +105,7 @@ function openBook({members,plans}){
     x.save()
     x.translate(dx<0?1000:0,dy<0?1440:0)
     x.scale(dx,dy)
-    x.strokeStyle=gold;x.lineWidth=2
+    x.strokeStyle=lavender;x.lineWidth=2
     x.beginPath();x.moveTo(75,460);x.bezierCurveTo(95,165,175,105,446,76);x.stroke()
     for(let k=0;k<16;k++){
      const a=k*Math.PI/30
@@ -116,20 +116,20 @@ function openBook({members,plans}){
      if(k%4===0){
       x.translate(24,12)
       for(let petal=0;petal<5;petal++){
-       x.rotate(Math.PI*2/5);x.fillStyle='#f9bfe1'
+       x.rotate(Math.PI*2/5);x.fillStyle='#e4c5fc'
        x.beginPath();x.ellipse(0,14,10,16,0,0,7);x.fill()
       }
-      x.fillStyle=gold;x.beginPath();x.arc(0,0,7,0,7);x.fill()
+      x.fillStyle=lavender;x.beginPath();x.arc(0,0,7,0,7);x.fill()
      }
      x.restore()
     }
     x.restore()
    }
-   write('✧   ♡   ✧',490,'92px Georgia',gold)
-   write(cover,722,'italic 98px Georgia','#fff4e2')
-   write(members.join('  &  '),845,'45px Georgia',gold)
-   write('Contigo, una página más',1015,'italic 38px Georgia','#fbd5ef')
-   write('—   ♥   —',1190,'38px Georgia',gold)
+   write('✧   ♡   ✧',490,'92px Georgia',lavender)
+   write(cover,722,'italic 98px Georgia','#f6eeff')
+   write(members.join('  &  '),845,'45px Georgia',lavender)
+   write('Contigo, una página más',1015,'italic 38px Georgia','#ebd8ff')
+   write('—   ♥   —',1190,'38px Georgia',lavender)
   }else{
    write(p.title,121,'bold 54px Georgia')
    write(p.realized?new Date(p.realized+'T12:00:00Z').toLocaleDateString('es-CO',{dateStyle:'long',timeZone:'UTC'}):'Fecha sin registrar',184,'32px Georgia')
@@ -144,15 +144,15 @@ function openBook({members,plans}){
     x.save()
     x.translate(75+w*(j+.5),450)
     x.shadowColor='#49256855';x.shadowBlur=18;x.shadowOffsetY=10
-    x.fillStyle='#fffdf9';x.fillRect(-iw/2-21,-ih/2-21,iw+42,ih+49)
+    x.fillStyle='#fdfaff';x.fillRect(-iw/2-21,-ih/2-21,iw+42,ih+49)
     x.shadowColor='transparent'
-    for(const [pad,color,width] of [[21,'#764592',5],[15,'#dcb170',3],[5,'#c5a0e4',5]]){
+    for(const [pad,color,width] of [[21,'#764592',5],[15,'#a472d3',3],[5,'#c5a0e4',5]]){
      x.strokeStyle=color;x.lineWidth=width
      x.strokeRect(-iw/2-pad,-ih/2-pad,iw+2*pad,ih+2*pad+7)
     }
     x.drawImage(img,-iw/2,-ih/2,iw,ih)
     x.fillStyle=wine;x.beginPath();x.arc(0,ih/2+20,22,0,7);x.fill()
-    x.font='26px Georgia';x.textAlign='center';x.fillStyle='#ffdaed';x.fillText('♥',0,ih/2+29)
+    x.font='26px Georgia';x.textAlign='center';x.fillStyle='#efddff';x.fillText('♥',0,ih/2+29)
     x.restore()
    }
    lines.forEach(({name,line},k)=>write(name||line,760+k*43,name?'bold italic 37px Georgia':'34px Georgia',name?wine:'#362046',true))

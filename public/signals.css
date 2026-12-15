@@ -1,5 +1,5 @@
 body:has(#board[hidden]) #sendLove{display:none}
-#sendLove{position:fixed;z-index:1499;right:18px;bottom:calc(106px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;padding:0;background:linear-gradient(140deg,#ac56b8,#6233a0);color:white;font:30px Georgia;box-shadow:0 5px 18px #48227044;border:2px solid #fff}
+#sendLove{position:fixed;z-index:1499;right:18px;bottom:calc(106px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;padding:0;background:linear-gradient(140deg,#8042b4,#6233a0);color:white;font:30px Georgia;box-shadow:0 5px 18px #48227044;border:2px solid #fff}
 #loveBox{width:min(94vw,520px);max-height:82dvh;overflow:auto;padding:22px 16px;border:0;border-radius:26px;background:#fffaff;color:#49285e;text-align:center}
 #loveBox::backdrop{background:#29173c99}
 #loveBox h2{margin:0 32px 12px;font: bold 24px Georgia;color:#572f80}

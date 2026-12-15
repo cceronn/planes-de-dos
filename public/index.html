@@ -1,22 +1,22 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#542269"><title>Lo que nos queda por vivir</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#512b81"><title>Lo que nos queda por vivir</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css?v=violeta8">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f3ed;color:#173e35;font:16px/1.5 "DM Sans",system-ui,sans-serif}header,main{max-width:1100px;margin:auto;padding:0 5vw}header{padding-top:22px;padding-bottom:22px;display:flex;align-items:center;justify-content:space-between}header b{font:600 24px Georgia}header b span{color:#a54b32}button,input,textarea{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer;background:#184c40;color:white;border:1px solid transparent;padding:10px 17px;border-radius:9px;font-weight:600}button.alt{background:transparent;color:#204d41;border-color:#a9b6a9}button.link{background:none;color:#204d41;padding:7px;text-decoration:underline}button:disabled{opacity:.6}h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.08}h1{font-size:clamp(42px,6vw,78px);margin:0 0 12px}h2{font-size:34px;margin:0 0 18px}h3{font-size:24px;margin:8px 0}main{padding-bottom:60px}.hero{background:#214b40;color:white;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;padding:clamp(32px,6vw,74px);margin:4px 0 30px}.hero:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#103a30ed,#153d32a8,transparent),url(https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1400&q=85) center 53%/cover}.hero p{margin:0;max-width:370px}.box,dialog,.card{border-radius:14px;background:#fffefa;border:1px solid #d6dace;padding:24px}.auth{max-width:490px;margin:auto}.bar,.actions,.tabs{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar{justify-content:space-between;margin:24px 0 14px}.bar h2{margin:0}.tabs{margin:14px 0}.tabs button[aria-pressed=true]{background:#204d41;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}.card{text-align:left;color:#204535;min-height:140px;border-top:4px solid #ae6949;overflow-wrap:anywhere}.card small,.muted{color:#506457}.card p{margin:8px 0;font-weight:400}.empty{text-align:center;padding:34px 16px;border:1px dashed #9fb2a3;border-radius:12px}.empty h3{margin-bottom:6px}.empty p{margin-top:0}.tabs button{border-radius:20px}label{display:block;margin:12px 0;font-size:15px;font-weight:600}input,textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #9fac9e;border-radius:7px;background:white;color:#152f28}textarea{min-height:76px}dialog{width:min(540px,95vw);max-height:89vh;color:inherit;box-shadow:0 15px 80px #183c3340}dialog::backdrop{background:#14362ca3}dialog .bar{margin-top:0}section[hidden],[hidden]{display:none!important}.msg{color:#97341e;white-space:pre-line}.notice{background:#edf2e6;padding:14px;border-radius:9px;margin:12px 0}.notice p{margin:0 0 8px}p{overflow-wrap:anywhere}.details{white-space:pre-wrap}.quiet{font-size:14px}.split{display:flex;gap:12px}.split>*{flex:1;min-width:0}a{color:#175443}summary{cursor:pointer}dialog button{margin:3px 0}@media(max-width:580px){header,main{padding-left:16px;padding-right:16px}.hero{border-radius:13px}.box,dialog{padding:18px}.bar{align-items:flex-start}.actions{gap:7px}}
+*{box-sizing:border-box}body{margin:0;background:#f7f4ff;color:#39224f;font:16px/1.5 "DM Sans",system-ui,sans-serif}header,main{max-width:1100px;margin:auto;padding:0 5vw}header{padding-top:22px;padding-bottom:22px;display:flex;align-items:center;justify-content:space-between}header b{font:600 24px Georgia}header b span{color:#7040af}button,input,textarea{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer;background:#603296;color:white;border:1px solid transparent;padding:10px 17px;border-radius:9px;font-weight:600}button.alt{background:transparent;color:#7040af;border-color:#b8a6d3}button.link{background:none;color:#7040af;padding:7px;text-decoration:underline}button:disabled{opacity:.6}h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.08}h1{font-size:clamp(42px,6vw,78px);margin:0 0 12px}h2{font-size:34px;margin:0 0 18px}h3{font-size:24px;margin:8px 0}main{padding-bottom:60px}.hero{background:#512b81;color:white;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;padding:clamp(32px,6vw,74px);margin:4px 0 30px}.hero:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#260f47ed,#351752a8,transparent),url(https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1400&q=85) center 53%/cover}.hero p{margin:0;max-width:370px}.box,dialog,.card{border-radius:14px;background:#fdfaff;border:1px solid #e6d9f4;padding:24px}.auth{max-width:490px;margin:auto}.bar,.actions,.tabs{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bar{justify-content:space-between;margin:24px 0 14px}.bar h2{margin:0}.tabs{margin:14px 0}.tabs button[aria-pressed=true]{background:#7040af;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}.card{text-align:left;color:#39224f;min-height:140px;border-top:4px solid #8852c2;overflow-wrap:anywhere}.card small,.muted{color:#65527e}.card p{margin:8px 0;font-weight:400}.empty{text-align:center;padding:34px 16px;border:1px dashed #bca8d6;border-radius:12px}.empty h3{margin-bottom:6px}.empty p{margin-top:0}.tabs button{border-radius:20px}label{display:block;margin:12px 0;font-size:15px;font-weight:600}input,textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid #b59ed1;border-radius:7px;background:white;color:#2e1946}textarea{min-height:76px}dialog{width:min(540px,95vw);max-height:89vh;color:inherit;box-shadow:0 15px 80px #32155040}dialog::backdrop{background:#321550a3}dialog .bar{margin-top:0}section[hidden],[hidden]{display:none!important}.msg{color:#75248b;white-space:pre-line}.notice{background:#efe7ff;padding:14px;border-radius:9px;margin:12px 0}.notice p{margin:0 0 8px}p{overflow-wrap:anywhere}.details{white-space:pre-wrap}.quiet{font-size:14px}.split{display:flex;gap:12px}.split>*{flex:1;min-width:0}a{color:#64309f}summary{cursor:pointer}dialog button{margin:3px 0}@media(max-width:580px){header,main{padding-left:16px;padding-right:16px}.hero{border-radius:13px}.box,dialog{padding:18px}.bar{align-items:flex-start}.actions{gap:7px}}
 
 
 /* Estilo de la pantalla de ingreso */
 body:has(#auth:not([hidden])) {
-  color: #482331;
-  background: radial-gradient(ellipse at 12% 5%, #f7dce2, transparent 48%),
-              radial-gradient(ellipse at 95% 84%, #f5e0d4, transparent 44%),
-              #fff7f3;
+  color: #39224f;
+  background: radial-gradient(ellipse at 12% 5%, #e8dbff, transparent 48%),
+              radial-gradient(ellipse at 95% 84%, #eee5ff, transparent 44%),
+              #faf7ff;
 }
 body:has(#auth:not([hidden])) header b {
   font: italic 600 clamp(21px, 3vw, 29px)/1.2 Georgia, serif;
   letter-spacing: -.025em;
 }
 body:has(#auth:not([hidden])) header b span {
-  color: #9f3656;
+  color: #7040af;
   margin-right: 8px;
 }
 .login-layout {
@@ -36,10 +36,10 @@ body:has(#auth:not([hidden])) header b span {
   min-width: 0;
   margin: 0;
   padding: clamp(24px, 4vw, 52px);
-  background: #fffaf8;
-  border: 1px solid #ead0d6;
+  background: #fdfaff;
+  border: 1px solid #e6d9f4;
   border-radius: 24px;
-  box-shadow: 0 18px 55px #75213b12;
+  box-shadow: 0 18px 55px #44256112;
 }
 .login-mark {
   display: grid;
@@ -48,8 +48,8 @@ body:has(#auth:not([hidden])) header b span {
   height: 46px;
   margin-bottom: 18px;
   border-radius: 50%;
-  background: #f6dce4;
-  color: #89294a;
+  background: #e8dbff;
+  color: #632e9e;
   font-size: 22px;
 }
 .login-layout h2 {
@@ -58,24 +58,24 @@ body:has(#auth:not([hidden])) header b span {
 }
 .login-layout input {
   min-height: 48px;
-  border-color: #c8a4af;
-  color: #482331;
+  border-color: #bda6de;
+  color: #39224f;
 }
 .login-layout :focus-visible {
-  outline: 3px solid #a04462;
+  outline: 3px solid #7040af;
   outline-offset: 3px;
 }
 .login-layout .actions {
   margin-top: 20px;
 }
 .login-layout #enter {
-  background: #862c4b;
+  background: #62359a;
 }
 .login-layout #enter:hover {
-  background: #6f213d;
+  background: #512b81;
 }
 .login-layout #switchAuth {
-  color: #772744;
+  color: #59268c;
 }
 .login-photos {
   position: relative;
@@ -84,8 +84,8 @@ body:has(#auth:not([hidden])) header b span {
   margin: 0;
   overflow: hidden;
   border-radius: 24px;
-  background: #642940;
-  box-shadow: 0 18px 55px #75213b22;
+  background: #512b81;
+  box-shadow: 0 18px 55px #44256122;
 }
 .login-photos img {
   position: absolute;
@@ -105,7 +105,7 @@ body:has(#auth:not([hidden])) header b span {
   position: absolute;
   z-index: 2;
   inset: 0;
-  background: linear-gradient(180deg, transparent 35%, #341224dd 100%);
+  background: linear-gradient(180deg, transparent 35%, #200e3ddd 100%);
   pointer-events: none;
 }
 .login-photos figcaption {
@@ -115,7 +115,7 @@ body:has(#auth:not([hidden])) header b span {
   bottom: 54px;
   left: clamp(22px, 4vw, 42px);
   max-width: 11em;
-  color: #fff7f4;
+  color: #faf7ff;
   font: italic clamp(27px, 3.5vw, 46px)/1.08 Georgia, serif;
   text-wrap: balance;
 }
@@ -125,12 +125,12 @@ body:has(#auth:not([hidden])) header b span {
   right: 14px;
   bottom: 12px;
   padding: 5px 10px;
-  background: #4d1d32;
-  border-color: #f5d5e080;
+  background: #412459;
+  border-color: #e2cefa80;
   font-size: 13px;
 }
 .login-photos button:focus-visible {
-  outline-color: #fff7f4;
+  outline-color: #faf7ff;
 }
 @media (max-width: 720px) {
   .login-layout { grid-template-columns: 1fr; }
@@ -140,7 +140,7 @@ body:has(#auth:not([hidden])) header b span {
   .login-photos img { transition: none; }
 }
 
-</style><link rel="stylesheet" href="/cuaderno.css?v=2"><link rel="stylesheet" href="/violeta.css?v=7"><link rel="stylesheet" href="/destino.css"><link rel="stylesheet" href="/atlas.css?v=3"><header><b><span aria-hidden="true">♥</span> Planes de dos</b><button hidden class="link" id="exit">Salir</button></header><main>
+</style><link rel="stylesheet" href="/cuaderno.css?v=violeta8"><link rel="stylesheet" href="/violeta.css?v=violeta8"><link rel="stylesheet" href="/destino.css?v=violeta8"><link rel="stylesheet" href="/atlas.css?v=violeta8"><header><b><span aria-hidden="true">♥</span> Planes de dos</b><button hidden class="link" id="exit">Salir</button></header><main>
 <section class="hero"><h1>Por hacer juntos.</h1><p>Un lugar para guardar las ideas de los dos y elegir su próxima salida.</p></section>
 <div class="login-layout"><section id="auth" class="box auth"><span class="login-mark" aria-hidden="true">♥</span><p class="intro">Lo que nos queda por vivir</p><h2 id="authTitle">Iniciar sesión</h2><form id="authForm"><label>Usuario<input id="username" autocapitalize="none" required autocomplete="username"></label><label>Contraseña<input id="pass" type="password" required autocomplete="current-password"></label><label hidden id="codeLabel">Código privado de activación<input id="code" type="password" autocomplete="off"></label><button hidden type="button" class="link" id="forgot">¿Olvidaste tu contraseña?</button><div class="actions"><button id="enter">Entrar</button><button type="button" class="link" id="switchAuth">Activar mi cuenta</button></div></form></section>
 
