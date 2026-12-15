@@ -354,10 +354,10 @@ export function setupPhotos() {
       showPhoto(0);
     }
     toggle.textContent = paused ? 'Reproducir' : 'Pausar';
-    if (board.hidden || document.hidden || paused) {
+    if (board.hidden || gallery.hidden || document.hidden || paused) {
       clearInterval(timer);
       timer = undefined;
-    } else if (!timer) timer = setInterval(() => showPhoto(index + 1), 5000);
+    } else if (!timer) timer = setInterval(() => showPhoto(index + 1), 3000);
   }
 
   function move(offset) {

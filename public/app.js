@@ -1,6 +1,6 @@
 import {setupPush} from './avisos.js?v=5';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
-import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=2';
+import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=3';
 
 import { createAgenda, showDrivingDistance } from './citas.js';
 import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js?v=3';
@@ -109,8 +109,9 @@ function albumCover(plan) {
  return cover ? memoryImage(plan, cover) : '';
 }
 function render(){
- plansMap ??= createPlanMap(detail);
- plansMap.update(state.plans);
+ updatePages();
+ if(page==="mapa") plansMap ??= createPlanMap(detail);
+ plansMap?.update(state.plans);
  agenda.update(state.plans);
  const items=state.plans.filter(p=>!!p.done===completed);if(completed)items.sort(chronological);$('members').textContent=state.members.join(' · ');
  for(const [id,flag,label] of [['pending',false,'Pendientes'],['done',true,'Realizados']]){const el=$(id);el.textContent=label+' ('+state.plans.filter(p=>!!p.done===flag).length+')';el.setAttribute('aria-pressed',completed===flag);el.onclick=()=>{completed=flag;render()}}
@@ -148,7 +149,7 @@ function detail(plan) {
  if (pinned) {
   $('viewPin').onclick = () => {
    modal.close();
-   plansMap.focus(plan);
+   navigate("mapa"); plansMap.focus(plan);
   };
  }
  const url = mapLink(plan);
@@ -189,4 +190,98 @@ function editor(p={},initial={}){const v={...p,...initial};show(p.id?'Editar pla
  $('title').oninput=compare;
  picker=setupLocationPicker(v.place);
  $('planForm').onsubmit=e=>{e.preventDefault();if(picker?.isSearching()){error(Error('Espera a que termine la búsqueda del lugar.'));return}const d=draft();if((d.lat===null)!==(d.lon===null)){error(Error('Ingresa ambas coordenadas.'));return}action('save',{...d,id:p.id,version:p.version})};}
+const board=$('board'), layout=board.querySelector('.board-layout');
+const listPanel=$('list').closest('section'), mapPanel=board.querySelector('.map-panel');
+const nextPanel=board.querySelector('.next-plan'), gallery=$('boardPhotos');
+const titles={inicio:'Nuestro rincón',mapa:'Nuestro mapa',planes:'Nuestros planes',album:'Nuestro álbum'};
+let page='inicio', lastAlbum='';
+const home=document.createElement('section'), album=document.createElement('section');
+home.className='summary';
+home.innerHTML='<div class="numbers"><button id="todoCount"><strong></strong>Pendientes</button><button id="madeCount"><strong></strong>Realizados</button></div><article><small>UN MOMENTO PARA LOS DOS</small><p id="daily"></p><span aria-hidden="true">♡</span></article>';
+album.className='collection';
+album.innerHTML='<div class="albumTop"></div><div id="frames"></div>';
+
+$('bookOpen').textContent='Abrir libro y descargar PDF';
+album.firstChild.append($('bookOpen'));
+$('changePass').parentElement.style.display='none';
+$('alerts').append($('changePass'),$('exit'));
+$('alerts').querySelector('summary').textContent='Cuenta y avisos';
+document.querySelector('header').append($('alerts'));
+$('add').hidden=true;
+layout.replaceChildren(gallery,home,mapPanel,nextPanel,listPanel,album);
+const dock=document.createElement('nav');
+dock.id='dock';
+dock.setAttribute('aria-label','Navegación principal');
+board.append(dock);
+for(const [key,label,path] of [
+ ['inicio','Inicio','M3 10 12 3 21 10V21H15V14H9V21H3Z'],
+ ['mapa','Mapa','M12 22S4 15 4 10A8 8 0 1 1 20 10Q20 15 12 22ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10'],
+ ['nuevo','Agregar plan','M5 12H19M12 5V19'],
+ ['planes','Nuestros planes','M5 5H19V22H5ZM9 3H15V7H9ZM9 14L11 16L16 11'],
+ ['album','Álbum','M3 4H21V20H3ZM3 17L9 11L14 16L17 13L21 17M17 9A1 1 0 1 1 15 9A1 1 0 1 1 17 9']
+]){
+ const b=document.createElement('button');
+ b.dataset.key=key;
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><span>'+label+'</span>';
+ b.onclick=()=>key==='nuevo'?$('add').click():navigate(key);
+ dock.append(b);
+}
+const notes=[
+ 'Hoy pregúntale qué parte de su día le habría gustado compartir contigo.',
+ 'Una cita también puede ser caminar sin afán y volver de la mano.',
+ 'Mándale una canción y cuéntale en qué verso pensaste en los dos.',
+ 'Elijan una foto vieja y cuéntense qué recuerda cada uno de ese día.',
+ 'Deja el celular a un lado y regálale diez minutos de toda tu atención.',
+ 'Hoy dile gracias por algo pequeño que suele pasar desapercibido.',
+ 'Si hoy están lejos, miren la luna a la misma hora.',
+ 'Inventen un plan que puedan hacer sin gastar un peso.',
+ 'Recuérdale el momento exacto en que te hizo reír esta semana.',
+ 'Cocinen juntos algo que ninguno de los dos haya probado.',
+ 'Pregúntale qué lugar de su infancia le gustaría mostrarte.',
+ 'Guárdale una nota donde pueda encontrarla por sorpresa.',
+ 'A veces el mejor plan es repetir esa primera cita.',
+ 'Cuéntale un sueño en el que te imaginas a su lado.'
+];
+function dailyNote(){
+ const day=Math.floor((Date.now()-5*3600000)/86400000);
+ $('daily').textContent=notes[day%notes.length];
+}
+dailyNote();setInterval(dailyNote,30000);
+document.addEventListener('visibilitychange',dailyNote);
+function updatePages(){
+ layout.dataset.page=page;
+ $('boardTitle').textContent=titles[page];
+ gallery.hidden=home.hidden=page!=='inicio';
+ mapPanel.hidden=page!=='mapa';
+ nextPanel.hidden=listPanel.hidden=page!=='planes';
+ album.hidden=page!=='album';
+ for(const b of dock.children){
+  if(b.dataset.key===page)b.setAttribute('aria-current','page');
+  else b.removeAttribute('aria-current');
+ }
+ const done=state.plans.filter(p=>p.done).sort(chronological);
+ $('todoCount').firstChild.textContent=state.plans.length-done.length;
+ $('madeCount').firstChild.textContent=done.length;
+ const signature=page==='album'?JSON.stringify(done):'';
+ if(signature && signature!==lastAlbum){
+  lastAlbum=signature;
+  $('frames').innerHTML=done.map(p=>{
+   const photo=p.memories?.find(m=>m.has_photo);
+   return '<button data-id="'+esc(p.id)+'">'+(photo?memoryImage(p,photo):'<span>♡</span>')+esc(p.title)+'</button>';
+  }).join('')||'<p>Aquí aparecerán los recuerdos de sus citas realizadas.</p>';
+  for(const b of $('frames').querySelectorAll('button'))b.onclick=()=>detail(state.plans.find(p=>String(p.id)===b.dataset.id));
+ }
+}
+function navigate(key){
+ page=key;
+ $('alerts').open=false;
+ render();photos.sync();
+ window.dispatchEvent(new Event('resize'));
+ window.scrollTo(0,0);
+}
+$('todoCount').onclick=()=>{completed=false;navigate('planes')};
+$('madeCount').onclick=()=>{completed=true;navigate('planes')};
+
 $('add').onclick=()=>editor();refresh().catch(error);setInterval(()=>{if(state&&!modal.open&&!welcome.open&&!document.hidden)refresh().catch(error)},15000);
+
+
