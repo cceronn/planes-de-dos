@@ -43,7 +43,7 @@ async function send(db,d,k,origin,message){
  const res=await fetch(d.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(9000),
  headers:{Authorization:'vapid t='+jwt+'.'+encode(sig)+', k='+k.public_key,TTL:'86400','Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream'},body:await encrypt(d,message)});
  if([404,410].includes(res.status))await db.prepare('DELETE FROM push_devices WHERE endpoint=? AND session_hash=?').bind(d.endpoint,d.session_hash).run();
- if(!res.ok)throw Error('Push '+res.status);
+ if(!res.ok)throw Object.assign(Error('Push '+res.status),{http:res.status});
 }
 export async function manage(db,token,b,origin,fail){
  if(b.action==='key')return {key:(await keys(db)).public_key};
@@ -65,7 +65,10 @@ export async function manage(db,token,b,origin,fail){
 }
 export async function notify(db,me,origin,event,id){
  const {results}=await db.prepare('SELECT d.* FROM push_devices d JOIN sessions s ON s.token=d.session_hash JOIN accounts a ON a.name=s.name WHERE a.room=? AND a.slot<>? AND s.expires>?').bind(me.room,me.slot,Date.now()).all();
- if(!results.length)return;
+ if(!results.length)return {devices:0,accepted:0,errors:[]};
  const k=await keys(db);
- await Promise.all(results.map(d=>send(db,d,k,origin,{event,id}).catch(()=>console.warn('Aviso no entregado'))));
+ const sent=await Promise.allSettled(results.map(d=>send(db,d,k,origin,{event,id})));
+ const errors=sent.filter(r=>r.status==='rejected').map(r=>r.reason?.http||'local');
+ if(errors.length)console.warn('Falló Web Push',errors);
+ return {devices:results.length,accepted:results.length-errors.length,errors};
 }

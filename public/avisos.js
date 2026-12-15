@@ -5,6 +5,20 @@ export async function setupPush(request){
  if(started)return;
  started=true;
  const btn=el('enablePush'),status=el('pushStatus');
+ const test=el('tryPush'),report=el('testStatus');
+ test.onclick=async()=>{
+  test.disabled=true;
+  report.textContent='Enviando a tu pareja…';
+  try{
+   const result=await request('push',{action:'test'});
+   const {devices,accepted,errors}=result;
+   if(devices===0)report.textContent='Tu pareja no tiene dispositivos activos. Pídele que abra la app con su cuenta y active los avisos.';
+   else if(accepted>0)report.textContent='El servicio aceptó la prueba para '+accepted+' de '+devices+' dispositivos de tu pareja. Confirmen si apareció en su pantalla.';
+   else if(errors?.length)report.textContent=errors.every(code=>[404,410].includes(code))?'La suscripción de tu pareja venció. Pídele que vuelva a activar los avisos.':'Falló el envío ('+errors.join(', ')+'). Revisen los permisos y vuelvan a activar los avisos en el teléfono receptor.';
+   else report.textContent='El servidor aún no tiene la versión de prueba cruzada.';
+  }catch(e){report.textContent=e.message}
+  finally{test.disabled=false}
+ };
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  if(standalone)el('how').hidden=true;
  if(!registration||!('PushManager' in window)||!('Notification' in window)){

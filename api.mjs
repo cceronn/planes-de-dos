@@ -98,6 +98,12 @@ export async function api(req,env,ctx){
   return reply({ok:true});
  }
 
+ if(path==='push' && b.action==='test'){
+  const rate=await sql('INSERT INTO attempts VALUES(?,1) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n','push-test:'+me.slot+':'+Math.floor(now/60000)).first();
+  if(rate.n>4)fail(429,'Espera un minuto para repetir la prueba.');
+  try{return reply(await notify(env.DB,me,new URL(req.url).origin,'test',null))}
+  catch{fail(503,'No se pudo iniciar la prueba. Revisa la migración 0005 y el Worker.')}
+ }
  if(path==='push')return reply(await manage(env.DB,token,b,new URL(req.url).origin,fail));
  const success=(id=b.id)=>{
   const event=path==='save'&&!b.id?'create':path;

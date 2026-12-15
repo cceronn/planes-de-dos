@@ -1,4 +1,4 @@
-import {setupPush} from './avisos.js?v=2';
+import {setupPush} from './avisos.js?v=3';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=2';
 

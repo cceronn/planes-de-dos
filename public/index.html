@@ -168,7 +168,7 @@ body:has(#auth:not([hidden])) header b span {
   <details id="alerts"><summary>Instalación y avisos</summary>
 <p id="how">En iPhone abre Safari → Compartir → Añadir a pantalla de inicio. En Android abre Chrome → ⋮ → Instalar aplicación o Añadir a pantalla de inicio. Luego abre el icono e inicia sesión.</p>
 <p>Te avisaremos cuando tu pareja cree o complete un plan o añada un recuerdo. Los detalles quedan dentro de la app.</p>
-<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="enablePush" disabled>Activar avisos</button></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="enablePush" disabled>Activar avisos</button><button type="button" class="alt" id="tryPush">Enviar prueba a mi pareja</button></div><p id="testStatus" role="status" style="margin:0"></p>
 <p id="pushStatus" role="status"></p></details>
 <div class="board-layout">
     <section class="journal-panel" aria-label="Lista de planes">
@@ -254,4 +254,4 @@ body:has(#auth:not([hidden])) header b span {
   }
 </script>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="/app.js?v=push2"></script></html>
+<script type="module" src="/app.js?v=push3"></script></html>
