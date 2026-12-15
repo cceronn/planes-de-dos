@@ -19,7 +19,7 @@ async function login(name, code) {
   return result.headers.get('set-cookie').split(';')[0];
 }
 const a = await login('A', 'demo-one'), b = await login('B', 'demo-two');
-const socket = new WS('ws://127.0.0.1:8791/api/live', { headers: { Origin: origin, Cookie: b } });
+const socket = new WS('ws://127.0.0.1:8791/api/live', { closeTimeout: 2000, headers: { Origin: origin, Cookie: b } });
 const next = event => once(socket, event, { signal: AbortSignal.timeout(8000) });
 try {
   await next('open');
@@ -30,6 +30,7 @@ try {
   assert.equal((await (await call('state', null, b)).json()).plans[0].title, title);
   const closed = next('close');
   await call('logout', {}, b);
+  assert.equal((await fetch(origin + '/api/state', { headers: { Cookie: b } })).status, 401);
   assert.equal((await closed)[0], 1008);
   console.log('Dos sesiones, actualización WebSocket, estado compartido y revocación OK');
 }
