@@ -200,24 +200,62 @@ function openBook({members,plans}){
   if(!cover)write('·   '+(i+1)+'   ·',1383,'24px Georgia')
   return c
  }
- let index=-1,busy=false
+ let index=-1,target=0,busy=false
+ const cache=new Map()
+ function prepare(i){
+  if(!spreads[i]||!d.open)return
+  if(!cache.has(i)){
+   const job=Promise.all(spreads[i].map(page=>draw(page,pages.indexOf(page))))
+   cache.set(i,job)
+   job.catch(()=>{if(cache.get(i)===job)cache.delete(i)})
+  }
+  return cache.get(i)
+ }
+ d.addEventListener('close',()=>cache.clear())
+ function controls(){
+  prev.disabled=target===0
+  next.disabled=target===spreads.length-1
+ }
  async function show(i){
-  if(busy||!spreads[i])return
+  if(!spreads[i]||!d.open)return
+  target=i;controls()
+  if(busy||index===i)return
   busy=true;status.textContent=''
+  const forward=i>index
+  const old=forward?box.lastElementChild:box.firstElementChild
+  const motion=old&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  let turn
+  const wait=setTimeout(()=>{status.textContent='Cargando fotos…'},220)
   try{
-   const sheets=await Promise.all(spreads[i].map(page=>draw(page,pages.indexOf(page))))
-   const single=sheets.length===1
-   box.classList.toggle('single',single)
-   box.replaceChildren(...sheets)
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const forward=i>index,sheet=forward?sheets.at(-1):sheets[0]
-    sheet.style.transformOrigin=forward?'left':'right'
-    await sheet.animate([{transform:'rotateY('+(forward?-86:86)+'deg)',filter:'brightness(.65)'},{transform:'rotateY(0deg)',filter:'brightness(1)'}],{duration:490,easing:'ease-out'}).finished
+   if(motion){
+    old.style.transformOrigin=forward?'left':'right'
+    turn=old.animate([{transform:'rotateY(0deg)'},{transform:'rotateY('+(forward?-74:74)+'deg)'}],
+     {duration:135,easing:'ease-in',fill:'forwards'})
    }
-   index=i;prev.disabled=!i;next.disabled=i===spreads.length-1
+   const [sheets]=await Promise.all([prepare(i),turn?.finished])
+   clearTimeout(wait);status.textContent=''
+   if(!d.open)return
+   box.classList.toggle('single',sheets.length===1)
+   box.replaceChildren(...sheets)
+   index=i
    d.querySelector('span').textContent=(i+1)+' / '+spreads.length
-  }catch{status.textContent='No se pudo abrir esta página. Revisa la conexión e intenta de nuevo.'}
-  finally{busy=false}
+   for(const k of cache.keys())if(Math.abs(k-i)>1)cache.delete(k)
+   if(motion){
+    const sheet=forward?sheets[0]:sheets.at(-1)
+    sheet.style.transformOrigin=forward?'right':'left'
+    await sheet.animate([{transform:'rotateY('+(forward?78:-78)+'deg)'},{transform:'rotateY(0deg)'}],
+     {duration:165,easing:'ease-out'}).finished
+   }
+  }catch{
+   target=Math.max(0,index);controls()
+   status.textContent='No se pudo abrir esta página. Revisa la conexión e intenta de nuevo.'
+  }finally{
+   clearTimeout(wait);turn?.cancel();busy=false
+   if(d.open&&index>=0){
+    if(target!==index)show(target)
+    else{prepare(index+1);prepare(index-1)}
+   }
+  }
  }
  box.onclick=e=>{
   if(e.target.tagName!=='CANVAS')return
@@ -226,7 +264,7 @@ function openBook({members,plans}){
   const copy=e.target.cloneNode();copy.style.width='100%';copy.getContext('2d').drawImage(e.target,0,0)
   zoom.append(copy);document.body.append(zoom);zoom.onclick=()=>zoom.close();zoom.onclose=()=>zoom.remove();zoom.showModal()
  }
- prev.onclick=()=>show(index-1);next.onclick=()=>show(index+1)
+ prev.onclick=()=>show(target-1);next.onclick=()=>show(target+1)
  d.onkeydown=e=>{if(e.key==='ArrowLeft')prev.click();if(e.key==='ArrowRight')next.click()}
  download.onclick=async()=>{
   download.disabled=true
