@@ -2,6 +2,10 @@ self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>{
  const {event,id}=e.data.json();
+ if(event==='signal'||event==='milestone'){
+  e.waitUntil(self.registration.showNotification(id.title,{body:id.body,icon:'/icon-192.png',data:{signal:id.key}}));
+  return;
+ }
  const messages={
  destiny:'🎡 El destino ha elegido una cita para ustedes.',
  wrapped:'🎁 Tu amor ha preparado una sorpresa para ti.',
@@ -15,6 +19,10 @@ self.addEventListener('push',e=>{
 });
 self.addEventListener('notificationclick',e=>{
  e.notification.close();
+ if(e.notification.data?.signal){
+  e.waitUntil(self.clients.openWindow('/#signal='+e.notification.data.signal));
+  return;
+ }
  const id=e.notification.data?.id;
  e.waitUntil(self.clients.openWindow(id?'/?cita='+encodeURIComponent(id):'/'));
 });

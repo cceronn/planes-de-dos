@@ -57,6 +57,7 @@ export async function api(req,env,ctx){
  const me=await sql('SELECT a.* FROM sessions s JOIN accounts a ON a.name=s.name WHERE token=? AND expires>?',token,now).first();
  if(!me)fail(401,'Ingresa a tu cuenta.');
  const {room,name}=me;
+ if(path==='signals')return reply(await signals(env.DB,me,post?b:null,fail,ctx,new URL(req.url).origin));
  if(path==='roulette')return reply(await roulette(sql,me,post?b:null,fail,ctx,env.DB,new URL(req.url).origin));
  if(!post && path==='state'){
   const [members, plans, memories] = await env.DB.batch([
@@ -70,7 +71,7 @@ export async function api(req,env,ctx){
    if(!byPlan.has(memory.plan_id))byPlan.set(memory.plan_id,[]);
    byPlan.get(memory.plan_id).push(memory);
   }
-  return reply({name,surprises:await cards(sql,me),clock:Date.now(),giftSeen:!!me.gift_seen,members:members.results.map(a=>a.name),
+  return reply({name,slot:me.slot,surprises:await cards(sql,me),clock:Date.now(),giftSeen:!!me.gift_seen,members:members.results.map(a=>a.name),
    plans:plans.results.map(plan=>({...plan,memories:byPlan.get(plan.id) || []}))});
  }
  if(!post && path==='memory-photo'){
@@ -131,3 +132,5 @@ export async function api(req,env,ctx){
  }else fail(404,'Ruta desconocida.');
  fail(409,'El plan cambió. Cierra la ficha y vuelve a abrirla.');
 }
+
+import {signals} from './signals.mjs';

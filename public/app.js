@@ -6,6 +6,7 @@ import { createAgenda, showDrivingDistance } from './citas.js';
 import { memoryForm, memoryPhoto, memoryDetails, memoryImage } from './recuerdos.js?v=3';
 
 const $=id=>document.getElementById(id), modal=$('modal');
+const showSignals=setupSignals(request);
 const welcome = $('welcome');
 welcome.addEventListener('cancel', event => event.preventDefault());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,7 +23,7 @@ async function request(path,data){
 function mode(){ $('forgot').hidden=true; $('authTitle').textContent=register?'Crear mi cuenta':'Iniciar sesión';$('enter').textContent=register?'Activar mi cuenta':'Entrar';$('switchAuth').textContent=register?'Ya tengo cuenta':'Activar mi cuenta';$('pass').autocomplete=register?'new-password':'current-password';$('codeLabel').hidden=!register;$('code').required=register;}
 mode();$('switchAuth').onclick=()=>{register=!register;mode()};
 $('authForm').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;try{await request(register?'register':'login',{name:$('username').value,password:$('pass').value,code:$('code').value});$('pass').value='';$('code').value='';register=false;mode();await refresh()}catch(e){if(!register&&e.status===401)$('forgot').hidden=false;error(e)}finally{$('enter').disabled=false}};
-async function refresh(){try{state=await request('state');offset=state.clock-Date.now();$('auth').hidden=true;$('board').hidden=false;$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome();setupPush(request);
+async function refresh(){try{state=await request('state');offset=state.clock-Date.now();$('auth').hidden=true;$('board').hidden=false;showSignals(state);$('exit').hidden=false;$('error').textContent='';photos.sync();render();showWelcome();setupPush(request);
  const url=new URL(location.href),id=url.searchParams.get('cita');
  if(id&&!welcome.open&&!modal.open&&state.giftSeen){
  url.searchParams.delete('cita');history.replaceState(null,'',url);
@@ -369,3 +370,5 @@ async function openGift(s,btn){
 }
 
 refresh().catch(error);
+
+import {setupSignals} from './signals.js';
