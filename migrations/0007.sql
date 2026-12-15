@@ -1,0 +1,3 @@
+ALTER TABLE plans ADD COLUMN destiny INTEGER NOT NULL DEFAULT 0;
+--> statement-breakpoint
+CREATE TABLE roulette(room TEXT PRIMARY KEY, rev INTEGER NOT NULL, used TEXT NOT NULL, winner TEXT, start INTEGER NOT NULL);

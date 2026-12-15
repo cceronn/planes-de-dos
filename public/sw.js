@@ -3,6 +3,7 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>{
  const {event,id}=e.data.json();
  const messages={
+ destiny:'🎡 El destino ha elegido una cita para ustedes.',
  wrapped:'🎁 Tu amor ha preparado una sorpresa para ti.',
  tomorrow:'💜 En 24 horas podrás abrir tu sorpresa.',
  ready:'🎉 ¡Llegó el momento! Ya puedes abrir tu sorpresa.',

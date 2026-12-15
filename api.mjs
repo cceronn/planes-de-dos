@@ -1,3 +1,4 @@
+import {roulette} from './roulette.mjs';
 import {cards,change} from './surprises.mjs';
 import {manage,notify} from './push.mjs';
 import { saveMemory } from './memories.mjs';
@@ -56,10 +57,11 @@ export async function api(req,env,ctx){
  const me=await sql('SELECT a.* FROM sessions s JOIN accounts a ON a.name=s.name WHERE token=? AND expires>?',token,now).first();
  if(!me)fail(401,'Ingresa a tu cuenta.');
  const {room,name}=me;
+ if(path==='roulette')return reply(await roulette(sql,me,post?b:null,fail,ctx,env.DB,new URL(req.url).origin));
  if(!post && path==='state'){
   const [members, plans, memories] = await env.DB.batch([
    sql('SELECT name FROM accounts WHERE room=?',room),
-   sql('SELECT id,title,details,place,lat,lon,day,done,version,author,realized,completion_id,surprise,letter FROM plans WHERE room=? ORDER BY rowid DESC',room),
+   sql('SELECT id,title,details,place,lat,lon,day,done,version,author,realized,completion_id,surprise,letter,destiny FROM plans WHERE room=? ORDER BY rowid DESC',room),
    sql(`SELECT m.rowid AS sequence,m.plan_id,m.author,m.felt,m.liked,m.disliked,m.improve,(m.photo IS NOT NULL) AS has_photo
         FROM memories m JOIN plans p ON p.completion_id=m.completion_id WHERE p.room=? AND p.done=1 ORDER BY m.rowid ASC`,room)
   ]);
@@ -119,7 +121,7 @@ export async function api(req,env,ctx){
  }else if(path==='complete'||path==='memory'){
   if(await saveMemory(env.DB,room,name,b,path==='complete',fail))return success();
  }else if(path==='delete'||path==='toggle'){
-  const q=path==='delete'?'DELETE FROM plans':'UPDATE plans SET done=0,completion_id=NULL,version=version+1';
+  const q=path==='delete'?'DELETE FROM plans':'UPDATE plans SET done=0,destiny=0,completion_id=NULL,version=version+1';
   if(path==='toggle'){
    const r=await sql(q+' WHERE id=? AND room=? AND version=? AND done=1',b.id,room,b.version).run();
    if(r.meta.changes)return success();

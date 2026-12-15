@@ -1,7 +1,8 @@
 import { api } from './api.mjs';
 import {tick} from './surprises.mjs';
 export default {
- async scheduled(event,env){await tick(env.DB)},
+ async scheduled(event,env){await tick(env.DB);
+  await env.DB.prepare("UPDATE roulette SET used='[]',winner=NULL,start=0,rev=rev+1 WHERE start>0 AND start<?").bind(Date.now()-1800000).run()},
  async fetch(request, env, ctx) {
   if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
   try { return await api(request, env, ctx); }

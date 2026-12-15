@@ -127,6 +127,7 @@ function detail(plan) {
  const pinned = Number.isFinite(plan.lat) && Number.isFinite(plan.lon);
  show(plan.title, `
   ${plan.surprise?'<strong>🎁 Cita sorpresa</strong>'+letterBlock(plan):''}
+  ${plan.done&&plan.destiny?'<strong>El destino nos trajo aquí 🎡</strong>':''}
   <dl class="plan-facts">
    <div><dt>Estado</dt><dd>${plan.done ? 'Realizado' : 'Pendiente'}</dd></div>
    <div><dt>Creado por</dt><dd>${esc(plan.author)}</dd></div>
@@ -249,7 +250,10 @@ function dailyNote(){
 }
 dailyNote();setInterval(dailyNote,30000);
 document.addEventListener('visibilitychange',dailyNote);
+import {setupDestiny} from './destino.js';
+const destiny=setupDestiny({request,refresh,detail,getState:()=>state,visible:()=>!!state&&page==='planes'&&!completed&&!modal.open&&!welcome.open});
 function updatePages(){
+ destiny(page==="planes"&&!completed);
  layout.dataset.page=page;
  $('boardTitle').textContent=titles[page];
  gallery.hidden=home.hidden=page!=='inicio';
@@ -269,7 +273,7 @@ function updatePages(){
   lastAlbum=signature;
   $('frames').innerHTML=done.map(p=>{
    const photo=p.memories?.find(m=>m.has_photo);
-   return '<button '+(p.surprise?'class="giftFrame"':'')+' data-id="'+esc(p.id)+'">'+(photo?memoryImage(p,photo):'<span>♡</span>')+(p.surprise?'<small>🎁 Cita sorpresa</small>':'')+esc(p.title)+'</button>';
+   return '<button '+(p.surprise?'class="giftFrame"':'')+' data-id="'+esc(p.id)+'">'+(photo?memoryImage(p,photo):'<span>♡</span>')+(p.surprise?'<small>🎁 Cita sorpresa</small>':'')+(p.destiny?'<small>El destino nos trajo aquí 🎡</small>':'')+esc(p.title)+'</button>';
   }).join('')||'<p>Aquí aparecerán los recuerdos de sus citas realizadas.</p>';
   for(const b of $('frames').querySelectorAll('button'))b.onclick=()=>detail(state.plans.find(p=>String(p.id)===b.dataset.id));
  }
