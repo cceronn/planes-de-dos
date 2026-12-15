@@ -85,8 +85,8 @@ function openBook({members,plans}){
    if(lines[n-1]?.name)n--
    return lines.splice(0,n)
   }
-  const leaves=[{p,photos,lines:photos.length>3?[]:take([22,10,12,8][photos.length])}]
-  while(lines.length)leaves.push({p,photos:[],lines:take(22)})
+  const leaves=[{p,photos,lines:[]}]
+  while(lines.length)leaves.push({p,photos:[],lines:take(21)})
   while(leaves.length)spreads.push(leaves.splice(0,2))
  }
  const calendars=Array.from(months,([month,days])=>({month,days}))
@@ -159,32 +159,35 @@ function openBook({members,plans}){
     if(info?.src)await picture(info.src,cx,cy+57,98,94,0,false)
     else if(info)x.fillText('♥',cx,cy+67)
    }
+  }else if(lines.length){
+   write('Sentimientos',140,'italic 72px Georgia')
+   write(p.title,208,'32px Georgia')
+   let y=305+Math.min(220,(21-lines.length)*12)
+   for(const row of lines){
+    write(row.name?'♡  '+row.name:row.line,y,row.name?'bold italic 37px Georgia':'35px Georgia',row.name?'#75349b':'#432658',true)
+    y+=49
+   }
   }else{
    write(p.title,121,'bold 51px Georgia')
    write(p.realized?new Date(p.realized+'T12:00:00Z').toLocaleDateString('es-CO',{dateStyle:'long',timeZone:'UTC'}):'Fecha sin registrar',178,'32px Georgia')
    const n=photos.length
    const layouts=[
-    [],[[500,480,580,470]],
-    [[286,435,380,390],[714,435,380,390]],
-    [[299,387,354,306],[701,387,354,306],[500,728,354,306]],
-    [[290,490,380,455],[710,490,380,455],[290,1050,380,455],[710,1050,380,455]],
+    [],[[500,775,814,1070]],
+    [[280,775,400,780],[720,775,400,780]],
+    [[280,480,400,500],[720,480,400,500],[500,1055,660,530]],
+    [[284,480,392,510],[716,480,392,510],[284,1060,392,510],[716,1060,392,510]],
     [[280,406,355,350],[720,406,355,350],[500,777,355,350],[280,1148,355,350],[720,1148,355,350]],
     [395,775,1155].flatMap(y=>[[290,y,370,337],[710,y,370,337]])
    ]
    for(const [j,src] of photos.entries())await picture(src,...layouts[n][j],j%2?.032:-.032,true)
-   let y=[284,818,720,965][n]
-   if(!n&&lines.length<18){
-    write('Lo que sentimos',322,'italic 56px Georgia');y=435
-   }
-   for(const row of lines){
-    write(row.name?'♡  '+row.name:row.line,y,row.name?'bold italic 37px Georgia':'35px Georgia',row.name?'#75349b':'#432658',true)
-    y+=49
-   }
+   if(!n)write('♡',775,'100px Georgia')
   }
   async function picture(src,cx,cy,w,h,angle,frame){
    const img=new Image();img.src=src;await img.decode()
    x.save();x.translate(cx,cy);x.rotate(angle)
    if(frame){
+    const fit=Math.min((w-28)/img.width,(h-56)/img.height)
+    w=img.width*fit+28;h=img.height*fit+56
     x.shadowColor='#36144b50';x.shadowBlur=16;x.shadowOffsetY=8
     x.fillStyle='white';x.fillRect(-w/2,-h/2,w,h);x.shadowColor='transparent'
     x.fillStyle='#a875bd';x.font='23px Georgia';x.textAlign='center';x.fillText('♥',0,h/2-11)

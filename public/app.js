@@ -17,7 +17,7 @@ const welcome = $('welcome');
 welcome.addEventListener('cancel', event => event.preventDefault());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state,completed=false,register=false, picker, plansMap, routeRequest;
-import { install, chronological } from './libro.js?v=6';
+import { install, chronological } from './libro.js?v=7';
 install(()=>state,request);
 const agenda = createAgenda(detail);
 const photos = setupPhotos();
