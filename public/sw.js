@@ -2,6 +2,7 @@ self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>{
  const {event,id}=e.data.json();
+ if(event==='together'){e.waitUntil(self.registration.showNotification(id.title,{body:id.body,icon:'/icon-192.png',tag:id.title,data:{}}));return}
  if(event==='signal'||event==='milestone'){
   e.waitUntil(self.registration.showNotification(id.title,{body:id.body,icon:'/icon-192.png',data:{signal:id.key}}));
   return;

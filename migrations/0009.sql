@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS together_alerts(room TEXT NOT NULL, days INTEGER NOT NULL, PRIMARY KEY(room,days));

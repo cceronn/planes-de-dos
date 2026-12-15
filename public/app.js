@@ -200,7 +200,7 @@ const titles={inicio:'Nuestro rincón',mapa:'Nuestro mapa',planes:'Nuestros plan
 let page='inicio', lastAlbum='';
 const home=document.createElement('section'), album=document.createElement('section');
 home.className='summary';
-home.innerHTML='<div class="numbers"><button id="todoCount"><strong></strong>Pendientes</button><button id="madeCount"><strong></strong>Realizados</button></div><article><small>UN MOMENTO PARA LOS DOS</small><p id="daily"></p><span aria-hidden="true">♡</span></article>';
+home.innerHTML='<section class="story"><div class="portrait"><img src="/fotos/01.jpeg" alt="Nosotros"><i aria-hidden="true">♥</i></div><div>Desde el 16 de julio de 2026<h2 id="elapsed"></h2></div><div id="timer"></div><p hidden id="special"></p></section><div class="numbers"><div><strong id="allPlans"></strong>Total de planes</div><div><strong id="progressPlans"></strong>Realizado</div><button id="todoCount"><strong></strong>Pendientes</button><button id="madeCount"><strong></strong>Realizados</button></div><div id="authors"></div><article><small>UN MOMENTO PARA LOS DOS</small><p id="daily"></p><span aria-hidden="true">♡</span></article>';
 album.className='collection';
 album.innerHTML='<div class="albumTop"></div><div id="frames"></div>';
 
@@ -252,6 +252,22 @@ function dailyNote(){
 dailyNote();setInterval(dailyNote,30000);
 document.addEventListener('visibilitychange',dailyNote);
 import {setupDestiny} from './destino.js';
+import {together,stats} from './together.mjs';
+function clockTogether(){
+ const {days,parts,phrase}=together(Date.now());
+ $('elapsed').textContent=days+' días juntos';
+ $('special').hidden=!phrase;
+ $('special').textContent=phrase||'';
+ const units=['año','mes','día','hora','minuto','segundo'];
+ parts.forEach((n,i)=>{
+  const label=units[i]+(n===1?'':i===1?'es':'s');
+  const box=$('timer').children[i]||$('timer').appendChild(document.createElement('div'));
+  const value='<b>'+String(n).padStart(2,'0')+'</b>'+label;
+  if(box.dataset.value!==value){box.innerHTML=value;box.dataset.value=value}
+ });
+}
+clockTogether();setInterval(clockTogether,1000);
+document.addEventListener('visibilitychange',clockTogether);
 const destiny=setupDestiny({request,refresh,detail,getState:()=>state,visible:()=>!!state&&page==='planes'&&!completed&&!modal.open&&!welcome.open});
 function updatePages(){
  destiny(page==="planes"&&!completed);
@@ -269,6 +285,10 @@ function updatePages(){
  const done=state.plans.filter(p=>p.done).sort(chronological);
  $('todoCount').firstChild.textContent=state.plans.length-done.length;
  $('madeCount').firstChild.textContent=done.length;
+ const figures=stats(state.plans,state.members);
+ $('allPlans').textContent=figures.total;
+ $('progressPlans').textContent=figures.percent+' %';
+ $('authors').innerHTML=figures.authors.map(([name,n])=>'<div><b>'+esc(name)+'</b>'+n+(n===1?' plan propuesto':' planes propuestos')+'</div>').join('');
  const signature=page==='album'?JSON.stringify(done):'';
  if(signature && signature!==lastAlbum){
   lastAlbum=signature;
