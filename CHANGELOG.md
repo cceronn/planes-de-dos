@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## [1.11.0]
+
+- El corazón flotante abre un historial privado de señales con burbujas, horas y separadores por día.
+- La barra inferior despliega las señales disponibles. Se envían al tocarlas y cada persona puede enviar otra después de cinco segundos.
+- El historial se actualiza entre sesiones y conserva las señales de los últimos 30 días. Los contadores anteriores se conservan sin crear mensajes históricos.
+
 ## [1.10.0]
 
 - El formulario de recuerdos reúne cómo te sentiste y qué te gustó en una pregunta. Las sugerencias y lo que no te gustó son opcionales para ambos.

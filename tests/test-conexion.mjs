@@ -33,6 +33,8 @@ globalThis.document = {
   addEventListener: (k, f) => events[k] = f
 };
 globalThis.window = globalThis;
+const windowEvents = new EventTarget();
+globalThis.dispatchEvent = event => windowEvents.dispatchEvent(event);
 globalThis.location = new URL('https://example.org/');
 globalThis.addEventListener = (k, f) => events[k] = f;
 Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Android', onLine: true, serviceWorker: {} } });

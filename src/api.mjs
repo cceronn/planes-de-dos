@@ -52,7 +52,7 @@ export async function api(req, env, ctx) {
   if (post && path !== 'push')
     onChange = () => ctx.waitUntil(invalidate(env, room, revoked).catch(() => console.warn('Live unavailable')));
   if (path === 'signals')
-    return reply(await signals(env.DB, me, post ? b : null, fail, ctx, new URL(req.url).origin));
+    return reply(await signals(env.DB, me, post ? b : null, fail, ctx, new URL(req.url).origin, new URL(req.url).searchParams.get('before')));
   if (path === 'roulette')
     return reply(await roulette(sql, me, post ? b : null, fail, ctx, env.DB, new URL(req.url).origin));
   if (!post && ['state', 'memory-photo'].includes(path))

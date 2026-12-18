@@ -25,3 +25,4 @@ jobs:
           for i in {1..40}; do curl -fsS http://127.0.0.1:8791/ >/dev/null && break; sleep 1; done
           npm run live
           node scripts/ui.mjs
+          node scripts/ui-signals.mjs

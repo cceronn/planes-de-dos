@@ -40,12 +40,15 @@ export function liveSync(refresh, signedIn) {
       ws.onopen = () => {
         if (socket === ws) {
           delay = 1000;
+          window.dispatchEvent(new Event('room-update'));
           queue();
         }
       };
       ws.onmessage = e => {
-        if (socket === ws && e.data === 'update')
+        if (socket === ws && e.data === 'update') {
+          window.dispatchEvent(new Event('room-update'));
           queue();
+        }
       };
       ws.onclose = e => {
         if (socket === ws) {

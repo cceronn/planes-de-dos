@@ -1,5 +1,5 @@
 import { setupDestiny } from './destino.js';
-import { liveSync } from './live.js?v=3';
+import { liveSync } from './live.js?v=4';
 import { snapshot, clearLocal } from './offline.js';
 import { installUpdates } from './android-update.js?v=1.9.0';
 import { setupPush } from './avisos.js?v=8';
@@ -13,7 +13,7 @@ import { createMemoryBinder } from './core/memory-form.js?v=2';
 import { norm, vector } from './core/similarity.js';
 import { stats } from './together.mjs';
 import { startClock } from './home-clock.js';
-import { setupSignals } from './signals.js?v=2';
+import { setupSignals } from './signals.js?v=3';
 try {
     installUpdates();
 }
