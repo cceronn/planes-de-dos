@@ -120,8 +120,10 @@ test('Limpieza selectiva de sesiones e intentos', async () => {
   db.exec("INSERT INTO sessions VALUES('caducada','Ana',0);INSERT INTO attempts VALUES('viejo',1);UPDATE attempt_expiry SET expires=1 WHERE key='viejo'");
   const time = new Date();
   time.setUTCHours(8, 0, 0, 0);
+  // El registro usa el reloj real de SQLite. Fijamos el vencimiento respecto a las 08:00 UTC simuladas.
+  db.prepare("UPDATE attempt_expiry SET expires=? WHERE key<>'viejo'").run(+time / 1000 + 1200);
   await maintain(DB, +time);
   for (const table of ['sessions', 'attempts', 'attempt_expiry'])
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM ' + table).get().n, 1);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM ' + table).get().n, 1, table);
   await call('state');
 });
