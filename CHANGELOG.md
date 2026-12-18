@@ -3,7 +3,7 @@
 ## [1.11.5]
 
 - La web, la PWA, los avisos y el código de Android adoptan el nombre «Lo Nuestro».
-- Android prepara la versión 1.11.5 (código 5). El APK firmado incluido conserva su versión anterior hasta compilar y firmar el candidato.
+- Se incluye el APK firmado de Android 1.11.5 (código 5), con el certificado de la app existente. La descarga se presenta como LoNuestro.apk.
 
 ## [1.11.4]
 

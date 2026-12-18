@@ -1,1 +1,6 @@
-{"code":2,"version":"1.0.1","notes":"Mejoras en los avisos de Android.","sha256":"412de01838b314c478de2d17115d6ac5e06e7afbd3efa16bf13f52312cc4e43b"}
+{
+  "code": 5,
+  "version": "1.11.5",
+  "notes": "La aplicación ahora se llama Lo Nuestro.",
+  "sha256": "7d1025f5a492c1417c589b6f51d4b14045d504fffdb20380372b460f87a251d7"
+}

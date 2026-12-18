@@ -93,7 +93,7 @@ try{
   if (width === 390) {
     const download = page.waitForEvent('download');
     await apk.click();
-    assert.equal((await download).suggestedFilename(),'PlanesDeDos.apk');
+    assert.equal((await download).suggestedFilename(),'LoNuestro.apk');
     const modal = page.locator('#modal');
     for (const [current, next] of [['testing-123','testing-456'], ['testing-456','testing-123']]) {
       await page.getByRole('button',{name:'Cambiar contraseña'}).click();
