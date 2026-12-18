@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## [1.11.4]
+
+- La prueba de interfaz espera la foto actual del álbum durante las actualizaciones en vivo.
+
 ## [1.11.3]
 
 - La migración de fotos reintenta consultas de D1 interrumpidas mediante actualizaciones condicionadas.

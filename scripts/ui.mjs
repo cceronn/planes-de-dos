@@ -130,13 +130,22 @@ try{
     assert.equal(await toggle.isVisible(), false);
   }
   await photo.waitFor();
-  await photo.scrollIntoViewIfNeeded();
-  await photo.evaluate(async img => {
-    const deadline = Date.now() + 20000;
-    while (!img.getAttribute('src') && Date.now() < deadline)
-      await new Promise(resolve => setTimeout(resolve, 50));
-    await img.decode();
-  });
+  // Live updates can replace a frame while Playwright is waiting for stability.
+  // Resolve the current image on each attempt and require a decoded image.
+  const deadline = Date.now() + 20000;
+  let loaded = false;
+  while (!loaded && Date.now() < deadline) {
+    loaded = await photo.evaluateAll(images => {
+      const img = images[0];
+      if (!img)
+        return false;
+      img.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return img.isConnected && img.complete && img.naturalWidth > 0;
+    });
+    if (!loaded)
+      await page.waitForTimeout(100);
+  }
+  assert(loaded, 'La foto del álbum no terminó de cargar.');
   if (width <= 1024) {
     await toggle.click();
     assert.equal(await photo.isVisible(), false);
