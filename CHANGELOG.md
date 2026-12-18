@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## [1.11.2]
+
+- La migración de fotos reintenta las transferencias a R2 cuando se interrumpe la conexión.
+
 ## [1.11.1]
 
 - El álbum, el mapa y el libro comparten una cola de carga de fotos con reintentos.

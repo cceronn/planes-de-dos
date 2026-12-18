@@ -22,6 +22,23 @@ async function run(params) {
     throw Error('Falló Wrangler. Revisa la cuenta, los permisos y la conexión. No se muestran datos privados.');
   }
 }
+// R2 operations use a fresh object key per photo. Repeating a transfer to the
+// same key with the same bytes is safe if a network response was lost.
+async function transfer(params, destination) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (destination)
+        await unlink(destination).catch(() => {});
+      return await run(params);
+    }
+    catch {
+      if (attempt === 4)
+        throw Error('No se pudo transferir la foto a R2 tras cinco intentos. Puedes volver a ejecutar la migración.');
+      console.warn(`Transferencia interrumpida. Reintento ${attempt + 1} de 4.`);
+      await new Promise(resolve => setTimeout(resolve, 2000 * 2 ** attempt));
+    }
+  }
+}
 async function query(sql) {
   const output = await run(['d1', 'execute', 'DB', target, '--json', '--command', sql]);
   const result = JSON.parse(output);
@@ -57,8 +74,8 @@ if (args.has('--apply') && count) {
             throw Error('Una foto tiene una codificación inesperada.');
           const id = randomUUID(), object = `${bucket}/memories/${id}`;
           await writeFile(original, bytes, { mode: 0o600 });
-          await run(['r2', 'object', 'put', object, target, '--file', original, '--content-type', 'image/jpeg']);
-          await run(['r2', 'object', 'get', object, target, '--file', check]);
+          await transfer(['r2', 'object', 'put', object, target, '--file', original, '--content-type', 'image/jpeg']);
+          await transfer(['r2', 'object', 'get', object, target, '--file', check], check);
           if (digest(bytes) !== digest(await readFile(check)))
             throw Error('La verificación de una foto falló.');
           const completion = Buffer.from(row.completion_id).toString('hex');
