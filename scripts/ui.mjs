@@ -130,7 +130,13 @@ try{
     assert.equal(await toggle.isVisible(), false);
   }
   await photo.waitFor();
-  await photo.evaluate(img => img.decode());
+  await photo.scrollIntoViewIfNeeded();
+  await photo.evaluate(async img => {
+    const deadline = Date.now() + 20000;
+    while (!img.getAttribute('src') && Date.now() < deadline)
+      await new Promise(resolve => setTimeout(resolve, 50));
+    await img.decode();
+  });
   if (width <= 1024) {
     await toggle.click();
     assert.equal(await photo.isVisible(), false);

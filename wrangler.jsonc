@@ -3,6 +3,13 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
+  "observability": {
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": true, "persist": true }
+  },
+  "r2_buckets": [
+    { "binding": "PHOTOS", "bucket_name": "planes-de-dos-fotos" }
+  ],
   "triggers": {
     "crons": [
       "* * * * *"

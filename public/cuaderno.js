@@ -1,5 +1,5 @@
 import { registeredName, editablePlace, mapLink } from './lugares.js';
-import { memoryImage, memoryDetails } from './recuerdos.js';
+import { memoryImage, memoryDetails } from './recuerdos.js?v=8';
 import { currentPosition, drivingDistances, showDrivingDistance } from './citas.js';
 const region = [4.83, -75.67];
 const views = {

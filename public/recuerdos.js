@@ -149,7 +149,7 @@ export async function memoryPhoto(file) {
 }
 export function memoryImage(plan, memory, slot = 0) {
     const params = new URLSearchParams({ plan: plan.id, author: memory.author, slot, v: memory.revision || 0 });
-    return `<img class="memory-image" loading="lazy" src="/api/memory-photo?${params}" alt="Foto del recuerdo">`;
+    return `<img class="memory-image" data-photo-src="/api/memory-photo?${params}" alt="Foto del recuerdo">`;
 }
 export function memoryDetails(plan, esc) {
     if (!plan.memories.length)

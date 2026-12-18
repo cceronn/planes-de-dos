@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id);
+import { loadPhoto } from './core/photo-queue.js';
 export function install(state, request) {
   $('forgot').onclick = () => {
     const d = document.createElement('dialog');
@@ -231,9 +232,7 @@ function openBook({ members, plans }) {
         write('♡', 775, '100px Georgia');
     }
     async function picture(src, cx, cy, w, h, angle, frame) {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
+      const img = await loadPhoto(src);
       x.save();
       x.translate(cx, cy);
       x.rotate(angle);

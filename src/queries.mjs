@@ -1,4 +1,5 @@
 import { cards } from './surprises.mjs';
+import { photoResponse } from './photo-storage.mjs';
 export async function query({ env, path, sql, me, reply, req, fail }) {
     const { room, name } = me;
     if (path === 'state') {
@@ -35,10 +36,6 @@ export async function query({ env, path, sql, me, reply, req, fail }) {
      WHERE p.room=? AND p.done=1 AND p.id=? AND m.author=?`, slot, room, params.get('plan'), params.get('author')).first();
         if (!photo?.photo)
             fail(404, 'Foto no disponible.');
-        return new Response(Uint8Array.from(atob(photo.photo), char => char.charCodeAt(0)), { headers: {
-                'Content-Type': 'image/jpeg',
-                'Cache-Control': 'private, no-store',
-                'X-Content-Type-Options': 'nosniff'
-            } });
+        return photoResponse(env.PHOTOS, photo.photo, fail);
     }
 }

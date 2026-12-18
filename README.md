@@ -50,7 +50,17 @@ El comando de Cloudflare puede seguir siendo `npx wrangler@4 d1 migrations apply
 
 Antes de fusionar, `git switch main` recupera el código original. La migración 0012 es compatible con las columnas anteriores y no borra recuerdos. Restablecer el código antiguo volvería a servir las fotos públicamente. Si debes revertir en producción, ten en cuenta esa exposición y las escrituras posteriores al respaldo. No restaures una base antigua sobre la actual de forma automática.
 
-Los recuerdos de citas reabiertas quedan asociados a archived_completions. Para los registros que ya estaban desvinculados se mantiene la fecha histórica desconocida. Borrar definitivamente el plan sigue eliminando sus recuerdos por cascada. Las fotografías del álbum conservan el formato existente. No se requiere R2 ni un nuevo servicio.
+Los recuerdos de citas reabiertas quedan asociados a archived_completions. Para los registros que ya estaban desvinculados se mantiene la fecha histórica desconocida. Borrar definitivamente el plan elimina sus recuerdos en D1 por cascada. Las fotos nuevas se guardan en R2 privado y las antiguas se leen desde D1 hasta migrarlas.
+
+## Preparación de fotos en R2
+
+1. Verifica la cuenta con `npx wrangler whoami`. Crea el bucket con `npx wrangler r2 bucket create planes-de-dos-fotos` si aún no existe. Mantén desactivado el acceso público y comprueba el nombre en `wrangler.jsonc`.
+2. Crea `.wrangler` si no existe y exporta un respaldo privado con `npx wrangler d1 export DB --remote --output .wrangler/backup-antes-fotos.sql`. Guarda una copia protegida fuera del repositorio y verifica su restauración en una base aislada.
+3. Ejecuta `npx wrangler d1 migrations apply DB --remote`. Publica la versión compatible con R2 mediante el proceso habitual. Verifica una foto nueva y una antigua desde ambas cuentas.
+4. Pausa las ediciones durante la migración. Cuenta las fotos antiguas con `node scripts/migrate-photos.mjs --remote`. Tras verificar cuenta, respaldo y bucket, ejecuta `node scripts/migrate-photos.mjs --remote --apply`.
+5. El script verifica cada objeto descargándolo y comparando SHA-256 antes de sustituir su contenido en D1 por una referencia. Repite el conteo y comprueba el álbum y el PDF. Si se interrumpe, vuelve a contar antes de reanudar.
+
+La migración crea objetos privados adicionales. Un fallo o una edición concurrente puede dejar objetos sin referencia en R2. Revisa esos objetos con un inventario antes de eliminarlos. Los archivos temporales del script quedan bajo `.wrangler` durante la ejecución. Después de migrar, cualquier reversión del código debe mantener la lectura de referencias R2.
 
 ## Mantenimiento
 

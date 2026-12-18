@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## [1.11.1]
+
+- El álbum, el mapa y el libro comparten una cola de carga de fotos con reintentos.
+- Las fotos nuevas se suben individualmente al almacenamiento privado R2. Al editar se conservan las fotos existentes por referencia.
+- Se prepara una migración verificable de fotos antiguas y se ocultan los parámetros de consulta en los registros del Worker.
+
 ## [1.11.0]
 
 - El corazón flotante abre un historial privado de señales con burbujas, horas y separadores por día.

@@ -1,5 +1,17 @@
-import { memoryExperience, memoryPhoto } from '../recuerdos.js?v=7';
+import { memoryExperience, memoryPhoto } from '../recuerdos.js?v=8';
 import { request } from './request.js';
+async function upload(file) {
+  const encoded = await memoryPhoto(file);
+  const bytes = typeof Uint8Array.fromBase64 === 'function' ? Uint8Array.fromBase64(encoded)
+    : Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+  const response = await fetch('/api/photo-upload', {
+    method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: bytes
+  });
+  const result = await response.json();
+  if (!response.ok)
+    throw Error(result.error || 'No se pudo subir la foto.');
+  return result;
+}
 export function createMemoryBinder({ refresh, onCompleted, error }) {
   return function bindMemoryForm(dialog, path, plan, mine) {
     const form = dialog.querySelector('form');
@@ -9,7 +21,7 @@ export function createMemoryBinder({ refresh, onCompleted, error }) {
     }
     const errorMessage = form.querySelector('[data-error]');
     const picker = form.elements.photo, tray = form.querySelector('[data-pics]');
-    const pics = Array.from({ length: mine?.photo_count || 0 }, (_, slot) => ({ src: '/api/memory-photo?' + new URLSearchParams({ plan: plan.id, author: mine.author, slot, v: mine.revision }) }));
+    const pics = Array.from({ length: mine?.photo_count || 0 }, (_, slot) => ({ slot, src: '/api/memory-photo?' + new URLSearchParams({ plan: plan.id, author: mine.author, slot, v: mine.revision }) }));
     const experience = mine && memoryExperience(mine);
     if (mine) {
       form.elements.felt.maxLength = Math.max(form.elements.felt.maxLength, experience.length);
@@ -74,19 +86,12 @@ export function createMemoryBinder({ refresh, onCompleted, error }) {
         const photos = [];
         for (const pic of pics) {
           errorMessage.textContent = 'Preparando foto ' + (photos.length + 1) + ' de ' + pics.length + '…';
-          if (pic.file)
-            photos.push(await memoryPhoto(pic.file));
-          else {
-            const r = await fetch(pic.src, { cache: 'no-store' });
-            if (!r.ok)
-              throw Error('No pudimos recuperar una foto. Vuelve a abrir la cita.');
-            photos.push(await new Promise((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(reader.result.split(',')[1]);
-              reader.onerror = reject;
-              r.blob().then(blob => reader.readAsDataURL(blob)).catch(reject);
-            }));
+          if (pic.file) {
+            pic.uploaded ||= await upload(pic.file);
+            photos.push(pic.uploaded);
           }
+          else
+            photos.push({ existingSlot: pic.slot });
         }
         const payload = plan ? { ...data, id: plan.id, version: plan.version, photos, revision: mine?.revision ?? -1 } : {};
         errorMessage.textContent = '';

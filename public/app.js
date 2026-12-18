@@ -4,16 +4,18 @@ import { snapshot, clearLocal } from './offline.js';
 import { installUpdates } from './android-update.js?v=1.9.0';
 import { setupPush } from './avisos.js?v=8';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
-import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas4';
+import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas5';
 import { createAgenda, showDrivingDistance } from './citas.js';
-import { memoryForm, memoryDetails, memoryImage } from './recuerdos.js?v=7';
-import { install, chronological } from './libro.js?v=9';
+import { memoryForm, memoryDetails, memoryImage } from './recuerdos.js?v=8';
+import { install, chronological } from './libro.js?v=10';
 import { request } from './core/request.js';
-import { createMemoryBinder } from './core/memory-form.js?v=2';
+import { createMemoryBinder } from './core/memory-form.js?v=3';
 import { norm, vector } from './core/similarity.js';
 import { stats } from './together.mjs';
 import { startClock } from './home-clock.js';
 import { setupSignals } from './signals.js?v=3';
+import { watchPhotos } from './core/photo-queue.js';
+watchPhotos();
 try {
     installUpdates();
 }

@@ -8,6 +8,7 @@ import { query } from './queries.mjs';
 import { gallery, boundedText, validDate } from './http.mjs';
 import { authenticate, renameAccount, changePassword, hash, random } from './accounts.mjs';
 import { signals } from './signals.mjs';
+import { uploadPhoto } from './photo-storage.mjs';
 function fail(status, message) {
   throw Object.assign(new Error(message), { status });
 }
@@ -22,10 +23,11 @@ export async function api(req, env, ctx) {
   const post = req.method === 'POST';
   if (!post && req.method !== 'GET')
     fail(405, 'Método inválido.');
-  if (post && (req.headers.get('Origin') !== new URL(req.url).origin || !req.headers.get('Content-Type')?.startsWith('application/json')))
+  if (post && (req.headers.get('Origin') !== new URL(req.url).origin ||
+    (path === 'photo-upload' ? req.headers.get('Content-Type') !== 'image/jpeg' : !req.headers.get('Content-Type')?.startsWith('application/json'))))
     fail(403, 'Solicitud inválida.');
   let b = {};
-  if (post) {
+  if (post && path !== 'photo-upload') {
     const limit = ['complete', 'memory'].includes(path) ? 2160000 : 16000;
     const raw = await boundedText(req, limit, fail);
     try {
@@ -44,6 +46,8 @@ export async function api(req, env, ctx) {
   if (!me)
     fail(401, 'Ingresa a tu cuenta.');
   const { room, name } = me;
+  if (post && path === 'photo-upload')
+    return reply(await uploadPhoto(req, env.DB, env.PHOTOS, me, fail));
   if (!post && path.startsWith('gallery/'))
     return gallery(sql, room, path, fail);
   if (!post && path === 'live')
@@ -111,7 +115,7 @@ export async function api(req, env, ctx) {
   }
   else if (path === 'complete' || path === 'memory') {
     const info = {};
-    if (await saveMemory(env.DB, room, name, b, path === 'complete', fail, info)) {
+    if (await saveMemory(env.DB, room, name, b, path === 'complete', fail, info, env.PHOTOS)) {
       ctx.waitUntil(afterMemory(env.DB, me, b.id, info));
       return success();
     }
