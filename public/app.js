@@ -1,13 +1,13 @@
 import { setupDestiny } from './destino.js';
 import { liveSync } from './live.js?v=3';
 import { snapshot, clearLocal } from './offline.js';
-import { installUpdates } from './android-update.js';
-import { setupPush } from './avisos.js?v=7';
+import { installUpdates } from './android-update.js?v=1.9.0';
+import { setupPush } from './avisos.js?v=8';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas4';
 import { createAgenda, showDrivingDistance } from './citas.js';
 import { memoryForm, memoryDetails, memoryImage } from './recuerdos.js?v=6';
-import { install, chronological } from './libro.js?v=8';
+import { install, chronological } from './libro.js?v=9';
 import { request } from './core/request.js';
 import { createMemoryBinder } from './core/memory-form.js';
 import { norm, vector } from './core/similarity.js';
@@ -86,7 +86,7 @@ async function refresh() {
         $('auth').hidden = true;
         $('board').hidden = false;
         showSignals(state);
-        $('exit').hidden = false;
+        $('settingsOpen').hidden = false;
         $('error').textContent = '';
         photos.sync();
         render();
@@ -118,7 +118,8 @@ async function refresh() {
             welcome.close();
             $('auth').hidden = false;
             $('board').hidden = true;
-            $('exit').hidden = true;
+            $('settingsOpen').hidden = true;
+            $('accountStatus').textContent = '';
             photos.sync();
         }
         else
@@ -205,9 +206,56 @@ $('exit').onclick = async () => {
         location.reload();
     }
     catch (e) {
-        error(e);
+        $('accountStatus').textContent = e.message;
     }
 };
+function editAccount(renaming) {
+    const title = renaming ? 'Cambiar usuario' : 'Cambiar contraseña';
+    const fields = renaming
+        ? `<label>Nuevo usuario<input name="next" value="${esc(state.name)}" required maxlength="50" autocomplete="username" autocapitalize="none"></label>`
+        : `<input name="username" value="${esc(state.name)}" autocomplete="username" hidden>
+           <label>Nueva contraseña<input name="next" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+           <label>Confirma la nueva contraseña<input name="confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+           <p>Al guardar, se cerrarán tus otras sesiones.</p>`;
+    show(title, `<form id="accountForm">
+        <label>Contraseña actual<input name="current" type="password" required maxlength="128" autocomplete="current-password" autofocus></label>
+        ${fields}<button>Guardar cambios</button>
+    </form>`);
+    const form = $('accountForm'), save = form.querySelector('button');
+    form.onsubmit = async event => {
+        event.preventDefault();
+        const data = new FormData(form), current = data.get('current'), next = data.get('next');
+        $('modalError').textContent = '';
+        if (!renaming && next !== data.get('confirm')) {
+            $('modalError').textContent = 'Las contraseñas nuevas deben coincidir.';
+            form.elements.confirm.focus();
+            return;
+        }
+        save.disabled = true;
+        try {
+            const result = await request(renaming ? 'rename' : 'change-password', { current, next });
+            if (result.name)
+                $('accountName').textContent = result.name;
+            form.reset();
+            if (form.isConnected && modal.open)
+                modal.close();
+            $('accountStatus').textContent = renaming ? 'Usuario actualizado.' : 'Contraseña actualizada.';
+            if (renaming)
+                refresh().catch(error);
+        }
+        catch (e) {
+            if (form.isConnected && modal.open)
+                $('modalError').textContent = e.message;
+            else
+                $('accountStatus').textContent = e.message;
+        }
+        finally {
+            save.disabled = false;
+        }
+    };
+}
+$('changeUsername').onclick = () => editAccount(true);
+$('changePassword').onclick = () => editAccount(false);
 function show(title, body) {
     routeRequest?.abort();
     picker?.destroy();
@@ -221,6 +269,7 @@ function show(title, body) {
 $('close').onclick = () => modal.close();
 modal.addEventListener('close', () => {
     if (!modal.open) {
+        $('accountForm')?.reset();
         routeRequest?.abort();
         picker?.destroy();
         picker = null;
@@ -404,11 +453,13 @@ function editor(p = {}, initial = {}, secret = false) {
 const board = $('board'), layout = board.querySelector('.board-layout');
 const listPanel = $('list').closest('section'), mapPanel = board.querySelector('.map-panel');
 const nextPanel = board.querySelector('.next-plan'), gallery = $('boardPhotos');
+const settings = $('settings'), settingsOpen = $('settingsOpen');
 const titles = {
     inicio: 'Nuestro rincón',
     mapa: 'Nuestro mapa',
     planes: 'Nuestros planes',
-    album: 'Nuestro álbum'
+    album: 'Nuestro álbum',
+    configuracion: 'Configuración'
 };
 let page = 'inicio', lastAlbum = '';
 const home = document.createElement('section'), album = document.createElement('section');
@@ -417,13 +468,14 @@ home.innerHTML = '<section class="story"><div class="portrait"><img id="ourPortr
 album.className = 'collection';
 album.innerHTML = '<div class="albumTop"></div><div id="frames"></div>';
 $('bookOpen').textContent = 'Abrir libro y descargar PDF';
+$('bookOpen').hidden = false;
 album.firstChild.append($('bookOpen'));
-$('changePass').parentElement.style.display = 'none';
-$('alerts').append($('changePass'), $('exit'));
-$('alerts').querySelector('summary').textContent = 'Cuenta y avisos';
-document.querySelector('header').append($('alerts'));
 $('add').hidden = true;
-layout.replaceChildren(gallery, home, mapPanel, nextPanel, listPanel, album);
+layout.replaceChildren(gallery, home, mapPanel, nextPanel, listPanel, album, settings);
+settingsOpen.onclick = () => {
+    navigate('configuracion');
+    $('boardTitle').focus({ preventScroll: true });
+};
 const dock = document.createElement('nav');
 dock.id = 'dock';
 dock.setAttribute('aria-label', 'Navegación principal');
@@ -459,6 +511,12 @@ function updatePages() {
     mapPanel.hidden = page !== 'mapa';
     nextPanel.hidden = listPanel.hidden = page !== 'planes';
     album.hidden = page !== 'album';
+    settings.hidden = page !== 'configuracion';
+    $('accountName').textContent = state.name;
+    if (settings.hidden)
+        settingsOpen.removeAttribute('aria-current');
+    else
+        settingsOpen.setAttribute('aria-current', 'page');
     for (const b of dock.children) {
         if (b.dataset.key === page)
             b.setAttribute('aria-current', 'page');
@@ -487,7 +545,6 @@ function navigate(key, record = true) {
     if (record && key !== page)
         history.pushState({ section: key }, '', location.href);
     page = key;
-    $('alerts').open = false;
     render();
     photos.sync();
     window.dispatchEvent(new Event('resize'));
@@ -507,7 +564,7 @@ window.addEventListener('popstate', event => {
     if (!state)
         return;
     const key = event.state?.section || 'inicio';
-    if (['inicio', 'mapa', 'planes', 'album'].includes(key))
+    if (Object.hasOwn(titles, key))
         navigate(key, false);
 });
 let offset = 0;

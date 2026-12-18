@@ -1,28 +1,20 @@
 const $ = id => document.getElementById(id);
 export function install(state, request) {
-  function accountDialog(recover) {
+  $('forgot').onclick = () => {
     const d = document.createElement('dialog');
-    d.innerHTML = '<form><h2>' + (recover ? 'Recuperar contraseña' : 'Cambiar usuario') + '</h2>' +
-      (recover ? '<label>Usuario<input name="name" autocomplete="username" autocapitalize="none" required></label><label>Código privado de activación<input name="code" type="password" required autocomplete="off"></label><label>Nueva contraseña<input required type="password" minlength="8" maxlength="128" autocomplete="new-password" name="password"></label>' :
-        '<label>Nuevo usuario<input required name="next" maxlength="50" autocapitalize="none" autocomplete="off"></label><label>Confirma tu contraseña<input required type="password" name="current" autocomplete="current-password"></label>') +
+    d.innerHTML = '<form><h2>Recuperar contraseña</h2>' +
+      '<label>Usuario<input name="name" autocomplete="username" autocapitalize="none" required></label><label>Código privado de activación<input name="code" type="password" required autocomplete="off"></label><label>Nueva contraseña<input required type="password" minlength="8" maxlength="128" autocomplete="new-password" name="password"></label>' +
       '<p role="status"></p><button>Guardar</button> <button type="button" class="alt">Cerrar</button></form>';
     document.body.append(d);
     d.onclose = () => d.remove();
     d.querySelector('.alt').onclick = () => d.close();
-    if (recover)
-      d.querySelector('input').value = $('username').value;
-    else
-      d.querySelector('input').value = state().name;
+    d.querySelector('input').value = $('username').value;
     d.onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target, data = Object.fromEntries(new FormData(f)), save = f.querySelector('button');
       save.disabled = true;
       try {
-        await request(recover ? 'recover' : 'rename', data);
-        if (!recover) {
-          location.reload();
-          return;
-        }
+        await request('recover', data);
         $('username').value = data.name;
         $('pass').value = '';
         $('forgot').hidden = true;
@@ -36,9 +28,7 @@ export function install(state, request) {
       }
     };
     d.showModal();
-  }
-  $('changePass').onclick = () => accountDialog(false);
-  $('forgot').onclick = () => accountDialog(true);
+  };
   $('bookOpen').onclick = () => openBook(state());
 }
 export function chronological(a, b) {

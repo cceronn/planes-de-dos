@@ -14,7 +14,7 @@ La portada pública permite entrar, activar o recuperar la cuenta y descargar el
 | Nuestros planes | Consultar pendientes y realizados, editar los planes, revisar la próxima cita o elegir con «Que decida el destino». |
 | Álbum | Ver recuerdos de planes realizados y abrir el libro para descargarlo en PDF. |
 
-«Cuenta y avisos» agrupa las opciones de cuenta, instalación, notificaciones y lectura sin conexión. La lectura sin conexión se activa de forma voluntaria en cada dispositivo y se puede desactivar para borrar la copia local.
+«Configuración» se abre desde la cabecera tras iniciar sesión y reúne las opciones de cuenta, instalación, avisos y lectura sin conexión. La lectura sin conexión se activa de forma voluntaria en cada dispositivo y se puede desactivar para borrar la copia local.
 
 ## Identidad visual
 

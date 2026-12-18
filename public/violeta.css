@@ -18,7 +18,6 @@ body:has(main) :is(header, main) {
 body:has(main) header b,
 body:has(main) header b span,
 #members,
-#alerts,
 #auth .intro,
 #auth #switchAuth,
 #auth #forgot,
@@ -28,7 +27,6 @@ body:has(main) header b span,
 #modal a {
   color: var(--violet);
 }
-body:has(#board[hidden]) #alerts,
 [hidden] {
   display: none !important;
 }
@@ -43,27 +41,18 @@ header {
   font-size: .75rem;
   font-variant-numeric: tabular-nums;
 }
-#alerts {
-  margin: 0;
+#settingsOpen {
+  min-height: 44px;
+  color: #512b81;
+  background: #f5efff;
+  border: 1px solid #d9c8f1;
 }
-#alerts[open] {
-  position: absolute;
-  right: 4%;
-  top: 16px;
-  background: white;
-  width: min(92%, 370px);
-  padding: 14px 20px;
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  box-shadow: 0 12px 32px #33145726;
-  max-height: 76dvh;
-  overflow: auto;
+#settingsOpen[aria-current] {
+  color: white;
+  background: var(--violet);
+  border-color: var(--violet);
 }
-#alerts summary {
-  font-weight: 650;
-  min-height: 36px;
-}
-#alerts button.link,
+#settings button.link,
 #modal button.link {
   color: var(--violet);
 }
@@ -90,6 +79,40 @@ dialog h2,
 }
 #board [data-page=inicio] {
   grid-template-columns: 1.2fr 1fr;
+}
+#settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+#settings .journal-panel {
+  padding: clamp(18px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+#settings h3 {
+  margin: 0 0 10px;
+}
+#settings p {
+  margin: 10px 0;
+}
+#settings p[role=status]:empty {
+  margin: 0;
+}
+#settings label:has(#localOpt) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+#localOpt {
+  flex: none;
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--violet);
+}
+#settingsInstall button {
+  margin-top: 10px;
 }
 #boardPhotos,
 #loginPhotos {
@@ -146,8 +169,7 @@ dialog :is(input, textarea, select),
 #auth #enter,
 #board button:not(.alt, .card, .link),
 dialog button:not(.link, .alt),
-#board .tabs button[aria-pressed=true],
-#alerts #enablePush {
+#board .tabs button[aria-pressed=true] {
   background: var(--violet);
   color: white;
   border-radius: 16px;
@@ -313,6 +335,9 @@ dialog button.alt {
   }
 }
 @media (max-width: 760px) {
+  #settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
   #board [data-page=inicio] {
     grid-template-columns: 1fr;
     gap: 14px;

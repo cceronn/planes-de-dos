@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## [1.9.0]
+
+- «Configuración» reúne la cuenta, los avisos del dispositivo, la descarga del APK y la lectura sin conexión.
+- Puedes cambiar el nombre de usuario y la contraseña con tu contraseña actual. Al cambiar la contraseña, las demás sesiones de tu cuenta se cierran.
+
 ## [1.8.0]
 
 - Primera versión registrada para la experiencia compartida de Planes de dos. La web, la PWA y la app Android muestran la versión de la interfaz. El lector sin conexión muestra la versión que quedó guardada.

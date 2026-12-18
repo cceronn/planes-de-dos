@@ -9,10 +9,10 @@ test('Dos sesiones, invalidación, vencimiento y revocación sin transmitir dato
  }));
  const channel=new RoomLive({getWebSockets:()=>sockets},{});
  const env={LIVE:{idFromName:r=>r,get:id=>({fetch:(url,options)=>{assert.equal(id,'pareja');return channel.fetch(new Request(url,options))}})}};
- await invalidate(env,'pareja','a',false);
+ await invalidate(env,'pareja',[]);
  assert.deepEqual(events,[['a','update'],['b','update'],['caducada',1008]]);
  events.length=0;
- await invalidate(env,'pareja','b',true);
+ await invalidate(env,'pareja',['b']);
  assert.deepEqual(events,[['a','update'],['b',1008],['caducada',1008]]);
  assert.equal((await connect(new Request('https://example.org/api/live',{headers:{Origin:'https://otro.example'}}),env,{},'a')).status,403);
 });

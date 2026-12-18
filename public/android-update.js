@@ -1,7 +1,7 @@
 export function installUpdates() {
   if (!/Android/i.test(navigator.userAgent))
     return;
-  const link = document.querySelector('#alerts .apkLink');
+  const link = document.querySelector('#settingsInstall .apkLink');
   if (!link)
     return;
   const panel = document.createElement('div'), note = document.createElement('p');

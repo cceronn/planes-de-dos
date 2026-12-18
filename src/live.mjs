@@ -6,11 +6,11 @@ export class RoomLive {
   }
   async fetch(request) {
     if (request.method === 'POST') {
-      const source = request.headers.get('X-Source');
+      const revoked = new Set(await request.json());
       for (const socket of this.ctx.getWebSockets()) {
         try {
           const session = socket.deserializeAttachment();
-          if (session.token === source && request.headers.has('X-Revoke'))
+          if (revoked.has(session.token))
             socket.close(1008, 'Session ended');
           else if (session.expires <= Date.now())
             socket.close(1008, 'Expired');
@@ -52,9 +52,9 @@ export function connect(req, env, me, token) {
       'X-Expiry': String(me.expires)
     } });
 }
-export async function invalidate(env, room, token, revoke) {
+export async function invalidate(env, room, revoked) {
   if (!env.LIVE)
     return;
   const channel = env.LIVE.get(env.LIVE.idFromName(room));
-  await channel.fetch('https://room/update', { method: 'POST', headers: { 'X-Source': token, ...(revoke ? { 'X-Revoke': '1' } : {}) } });
+  await channel.fetch('https://room/update', { method: 'POST', body: JSON.stringify(revoked) });
 }

@@ -96,7 +96,7 @@ if ('serviceWorker' in navigator)
     item.onclick = () => {
       item.remove();
       if (data.apk)
-        document.querySelector('#alerts .apkLink')?.click();
+        document.querySelector('#settingsInstall .apkLink')?.click();
     };
     box.append(item);
     setTimeout(() => item.remove(), 6500);

@@ -431,8 +431,7 @@ body:has(#auth:not([hidden])) header b span {
     transition: none;
   }
 }
-#auth .apkLink,
-#alerts .apkLink {
+.apkLink {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -458,8 +457,7 @@ body:has(#auth:not([hidden])) header b span {
   color: #68498a;
   margin-top: 2px;
 }
-#auth .apkLink:hover,
-#alerts .apkLink:hover {
+.apkLink:hover {
   background: #eadfff;
 }
 .apkLink:focus-visible {

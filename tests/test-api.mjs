@@ -74,6 +74,21 @@ test('Recuperación invalida las sesiones y la contraseña anterior', async () =
   await call('login', account, 401);
   await call('login', updated);
 });
+test('Cambiar contraseña requiere la actual y conserva solo la sesión de quien la cambia', async () => {
+  const { call, db } = fixture();
+  const next = 'Otro-secreto';
+  await call('change-password', { current: account.password, next }, 401);
+  await call('register', account);
+  await call('login', account);
+  await call('change-password', { current: 'No coincide', next }, 400);
+  await call('change-password', { current: account.password, next: 'corta' }, 400);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM sessions').get().n, 2);
+  await call('change-password', { current: account.password, next });
+  assert.equal(db.prepare('SELECT count(*) AS n FROM sessions').get().n, 1);
+  assert.equal((await (await call('state')).json()).name, account.name);
+  await call('login', account, 401);
+  await call('login', { ...account, password: next });
+});
 test('Fotos privadas y separación de salas', async () => {
   const { call, db } = fixture();
   await call('gallery/01', null, 401);

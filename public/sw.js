@@ -1,4 +1,4 @@
-const shell = 'dos-reader-1.8.0';
+const shell = 'dos-reader-1.9.0';
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(shell);
   await c.addAll(['/offline', '/offline.js?reader'].map(url => new Request(url, { cache: 'reload' })));

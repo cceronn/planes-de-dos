@@ -6,7 +6,7 @@ import { manage, notify } from './push.mjs';
 import { saveMemory } from './memories.mjs';
 import { query } from './queries.mjs';
 import { gallery, boundedText, validDate } from './http.mjs';
-import { authenticate, renameAccount, hash, random } from './accounts.mjs';
+import { authenticate, renameAccount, changePassword, hash, random } from './accounts.mjs';
 import { signals } from './signals.mjs';
 function fail(status, message) {
   throw Object.assign(new Error(message), { status });
@@ -48,8 +48,9 @@ export async function api(req, env, ctx) {
     return gallery(sql, room, path, fail);
   if (!post && path === 'live')
     return connect(req, env, me, token);
+  let revoked = [];
   if (post && path !== 'push')
-    onChange = () => ctx.waitUntil(invalidate(env, room, token, path === 'logout').catch(() => console.warn('Live unavailable')));
+    onChange = () => ctx.waitUntil(invalidate(env, room, revoked).catch(() => console.warn('Live unavailable')));
   if (path === 'signals')
     return reply(await signals(env.DB, me, post ? b : null, fail, ctx, new URL(req.url).origin));
   if (path === 'roulette')
@@ -59,9 +60,14 @@ export async function api(req, env, ctx) {
   if (!post)
     fail(405, 'Método inválido.');
   if (path === 'rename')
-    return renameAccount({ me, sql, now, b, fail, reply });
+    return renameAccount({ me, sql, now, token, b, fail, reply });
+  if (path === 'change-password') {
+    revoked = await changePassword({ env, me, sql, now, token, b, fail });
+    return reply({ ok: true });
+  }
   if (path === 'logout') {
     await sql('DELETE FROM sessions WHERE token=?', token).run();
+    revoked = [token];
     return reply({ ok: true }, 'plan_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
   }
   if (path === 'gift-seen') {
