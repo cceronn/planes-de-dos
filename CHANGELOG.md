@@ -1,5 +1,10 @@
 # Historial de versiones
 
+## [1.11.5]
+
+- La web, la PWA, los avisos y el código de Android adoptan el nombre «Lo Nuestro».
+- Android prepara la versión 1.11.5 (código 5). El APK firmado incluido conserva su versión anterior hasta compilar y firmar el candidato.
+
 ## [1.11.4]
 
 - La prueba de interfaz espera la foto actual del álbum durante las actualizaciones en vivo.

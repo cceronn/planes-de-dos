@@ -6,8 +6,8 @@ android {
         applicationId 'com.cceronn.planesdedos'
         minSdk 26
         targetSdk 35
-        versionCode 4
-        versionName '1.8.0'
+        versionCode 5
+        versionName '1.11.5'
     }
     signingConfigs {
         release {

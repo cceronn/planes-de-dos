@@ -51,7 +51,7 @@ export async function setupPush(request) {
           return;
         }
         if (await Notification.requestPermission() !== 'granted')
-          throw Error('Permite las notificaciones de Planes de Dos en los ajustes del dispositivo.');
+          throw Error('Permite las notificaciones de Lo Nuestro en los ajustes del dispositivo.');
         const { key } = await call('key');
         const applicationServerKey = Uint8Array.from(atob(key.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0));
         if (sub && String(new Uint8Array(sub.options.applicationServerKey)) !== String(applicationServerKey)) {

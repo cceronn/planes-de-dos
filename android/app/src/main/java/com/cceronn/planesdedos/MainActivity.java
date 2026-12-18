@@ -40,14 +40,14 @@ public final class MainActivity extends Activity {
             web.setSelector(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
             startActivity(web); finish(); }
         catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Instala o activa Chrome para abrir Planes de Dos.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Instala o activa Chrome para abrir Lo Nuestro.", Toast.LENGTH_LONG).show();
             finish();
         }
     }
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         TextView title = new TextView(this);
-        title.setText("♡\nPlanes de Dos");
+        title.setText("♡\nLo Nuestro");
         title.setTextColor(Color.WHITE);
         title.setTextSize(30);
         title.setGravity(Gravity.CENTER);

@@ -1,8 +1,8 @@
-# Planes de dos
+# Lo Nuestro
 
 ## Qué es la app
 
-Planes de dos es un cuaderno privado en español para una pareja. Sirve para guardar ideas de citas, elegir qué hacer juntos y recordar lo que ya vivieron. «Lo que nos queda por vivir» es el título de la web y el texto de la portada. Conserva el tono cálido, cercano y breve de «Nuestro rincón», «Nuestros planes» y «Nuestro álbum».
+Lo Nuestro es un cuaderno privado en español para una pareja. Sirve para guardar ideas de citas, elegir qué hacer juntos y recordar lo que ya vivieron. «Lo que nos queda por vivir» es el título de la web y el texto de la portada. Conserva el tono cálido, cercano y breve de «Nuestro rincón», «Nuestros planes» y «Nuestro álbum».
 
 La portada pública permite entrar, activar o recuperar la cuenta y descargar el APK. La navegación principal aparece después de iniciar sesión. `public/app.js` arma el menú inferior, mueve paneles del HTML y cambia el encabezado según la vista. Revisa el DOM después de entrar cuando modifiques navegación o estilos.
 

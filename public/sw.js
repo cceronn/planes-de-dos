@@ -1,4 +1,4 @@
-const shell = 'dos-reader-1.11.4';
+const shell = 'dos-reader-1.11.5';
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(shell);
   await c.addAll(['/offline', '/offline.js?reader'].map(url => new Request(url, { cache: 'reload' })));
@@ -42,13 +42,13 @@ self.addEventListener('push', e => {
     canceled: love + ' canceló una sorpresa pendiente.',
     save: love + ' modificó uno de sus planes. 💜',
     photos: '📸 ' + love + ' añadió fotos nuevas al álbum. 💜',
-    apk: 'Ya puedes descargar la versión ' + id + ' de Planes de Dos para Android.',
+    apk: 'Ya puedes descargar la versión ' + id + ' de Lo Nuestro para Android.',
     create: love + ' soñó otra cita contigo 💜',
     complete: love + ' guardó otro momento juntos en el álbum 💜',
     memory: love + ' añadió un recuerdo de ustedes dos 💜'
   };
   const custom = event === 'signal' || event === 'together';
-  const title = custom ? id.title : event === 'apk' ? '💜 Actualización disponible' : 'Planes de Dos';
+  const title = custom ? id.title : event === 'apk' ? '💜 Actualización disponible' : 'Lo Nuestro';
   const body = custom ? id.body : messages[event] || 'Hay novedades.';
   const data = event === 'signal' ? { signal: id.key } : event === 'together' ? {} : event === 'apk' ? { apk: true } : { id };
   e.waitUntil(Promise.all([

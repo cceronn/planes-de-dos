@@ -1,4 +1,4 @@
-# Planes de dos
+# Lo Nuestro
 
 El Worker se inicia desde `src/worker.mjs`. La web vive en `public/`. Las migraciones están en `migrations/` y los ensayos en `tests/`. Consulta [CHANGELOG.md](CHANGELOG.md) para la versión compartida y el estado del APK firmado.
 
