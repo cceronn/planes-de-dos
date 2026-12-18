@@ -76,13 +76,20 @@ test('Copia voluntaria, límite de fotos y borrado', async () => {
 });
 test('Aviso solo para una versión superior y aplazamiento', async () => {
   const { installUpdates } = await import('../public/android-update.js');
-  storage.set('dos-android-code', '2');
-  let code = 2;
-  globalThis.fetch = async () => Response.json({ code, version: '1.0.2', notes: 'Prueba' });
+  globalThis.location = new URL('https://example.org/?androidBuild=4&androidVersion=1.8.0&cita=1');
+  globalThis.history = {
+    replaceState: (_state, _title, url) => {
+      assert.equal(url.search, '?cita=1');
+      globalThis.location = url;
+    }
+  };
+  let code = 4;
+  globalThis.fetch = async () => Response.json({ code, version: code === 4 ? '1.8.0' : '1.8.1', notes: 'Prueba' });
   installUpdates();
   await sleep(10);
+  assert.equal(link.panel.items[0].textContent, 'APK registrado · v1.8.0');
   assert.ok(board.banner.hidden);
-  code = 3;
+  code = 5;
   await events.online();
   assert.equal(board.banner.hidden, false);
   board.banner.items[0].onclick();

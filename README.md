@@ -1,6 +1,6 @@
 # Planes de dos
 
-Actualización técnica sobre 51d02ee. El Worker se inicia desde `src/worker.mjs`. La web vive en `public/`. Las migraciones siguen en `migrations/` y los ensayos en `tests/`. Se mantiene el APK firmado 1.0.1 (código 2). Gradle prepara 1.0.2 (código 3), todavía sin publicar.
+El Worker se inicia desde `src/worker.mjs`. La web vive en `public/`. Las migraciones están en `migrations/` y los ensayos en `tests/`. Consulta [CHANGELOG.md](CHANGELOG.md) para la versión compartida y el estado del APK firmado.
 
 ## Antes de publicar
 
@@ -54,6 +54,7 @@ Los recuerdos de citas reabiertas quedan asociados a archived_completions. Para 
 
 ## Mantenimiento
 
+- La versión visible de web y PWA viene de `package.json`. `npm run version:app -- patch` sincroniza sus indicadores y el lector sin conexión. Para cambios de funcionalidad o compatibilidad se puede usar `minor` o `major`. Registra la versión en `CHANGELOG.md` y ejecuta `npm run check`.
 - `npm test` ejecuta pruebas sin conectarse a producción. `npm run lint` y `npm run format` utilizan versiones concretas de ESLint y Prettier.
 - Para verificar un APK publicado usa `node scripts/android.mjs RUTA_BUILD_TOOLS` con Java y las herramientas del SDK de Android.
 - Para una versión nueva usa `node scripts/android.mjs RUTA_BUILD_TOOLS RUTA_APK "Notas de la versión"`. Comprueba firma, paquete, versión ascendente y coincidencia con Gradle antes de actualizar el binario y su JSON. Revisa ambos con Git.

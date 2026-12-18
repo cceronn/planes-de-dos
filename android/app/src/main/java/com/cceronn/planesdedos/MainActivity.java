@@ -56,8 +56,9 @@ public final class MainActivity extends Activity {
         if (link!=null && "https".equals(link.getScheme()) && SITE.getAuthority().equals(link.getAuthority())
                 && "/".equals(link.getPath())) target=link;
         try {
-            int build=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
-            Uri.Builder launch=SITE.buildUpon().appendQueryParameter("androidBuild",Integer.toString(build));
+            android.content.pm.PackageInfo app=getPackageManager().getPackageInfo(getPackageName(),0);
+            Uri.Builder launch=SITE.buildUpon().appendQueryParameter("androidBuild",Integer.toString(app.versionCode));
+            if(app.versionName!=null) launch.appendQueryParameter("androidVersion",app.versionName);
             String cita=target.getQueryParameter("cita");
             if(cita!=null) launch.appendQueryParameter("cita",cita);
             target=launch.fragment(target.getFragment()).build();

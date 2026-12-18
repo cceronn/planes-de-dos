@@ -1,0 +1,24 @@
+# Historial de versiones
+
+## [1.8.0]
+
+- Primera versión registrada para la experiencia compartida de Planes de dos. La web, la PWA y la app Android muestran la versión de la interfaz. El lector sin conexión muestra la versión que quedó guardada.
+- «Cuenta y avisos» muestra la versión del APK registrado en Android. El candidato para compilar es `1.8.0` (código `4`). El APK firmado incluido en el repositorio es `1.0.1` (código `2`).
+- Se incorporaron las instrucciones del proyecto, cinco skills y un comando para incrementar y verificar la versión de la app.
+
+## Cambios anteriores al versionado de web y PWA
+
+| Evidencia en Git | Qué se incorporó |
+| --- | --- |
+| `435eea0` a `b70b4ad` | Primera web, inicio de sesión, mapa, agenda, regalo y primeros recuerdos. |
+| `ba31507` a `580ac64` | Cambios de cuenta y contraseña, álbum violeta y correcciones al subir fotos. |
+| `4f70770` a `c8f818d` | Instalación como PWA, notificaciones y rediseño violeta. |
+| `8492bbe` a `bb17623` | Citas sorpresa, ruleta, mensajes, estadísticas y mejoras del mapa. |
+| `c35b7b3` a `51d02ee` | Android, avisos, descarga del APK, sincronización en tiempo real, álbum y ajustes de ubicación. |
+| `87905f2` a `79fcac8` | Galería y ubicación privadas, preservación de recuerdos al reabrir planes, verificación de migraciones, sesiones y correcciones del mapa. |
+
+### Versiones previas de Android
+
+- `1.0.0` (código `1`). Primera configuración de la app Android.
+- `1.0.1` (código `2`). Mejoras en los avisos. Es el APK firmado incluido en esta versión del repositorio.
+- `1.0.2` (código `3`). Se preparó en Gradle. El APK incluido siguió siendo `1.0.1`.

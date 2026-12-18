@@ -37,6 +37,12 @@ header {
   z-index: 1200;
   min-height: 76px;
 }
+.app-version {
+  display: block;
+  color: var(--violet);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
 #alerts {
   margin: 0;
 }

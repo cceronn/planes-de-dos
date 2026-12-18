@@ -5,15 +5,33 @@ export function installUpdates() {
   if (!link)
     return;
   const panel = document.createElement('div'), note = document.createElement('p');
+  const installedNote = document.createElement('p');
   link.after(panel);
-  panel.append(note);
-  const url = new URL(location.href), key = 'dos-android-code';
+  panel.append(installedNote, note);
+  const url = new URL(location.href), key = 'dos-android-code', versionKey = 'dos-android-version';
+  const oldVersions = { 1: '1.0.0', 2: '1.0.1', 3: '1.0.2' };
+  const versionPattern = /^\d+(\.\d+){1,3}$/;
+  function remember(code, version) {
+    localStorage.setItem(key, String(code));
+    if (versionPattern.test(version || ''))
+      localStorage.setItem(versionKey, version);
+    else
+      localStorage.removeItem(versionKey);
+  }
+  function showInstalled() {
+    const code = Number(localStorage.getItem(key));
+    const version = localStorage.getItem(versionKey) || oldVersions[code];
+    installedNote.hidden = !code;
+    installedNote.textContent = code ? 'APK registrado · ' + (version ? 'v' + version : 'compilación ' + code) : '';
+  }
   const reported = Number(url.searchParams.get('androidBuild'));
   if (Number.isSafeInteger(reported) && reported > 0) {
-    localStorage.setItem(key, String(reported));
+    remember(reported, url.searchParams.get('androidVersion') || oldVersions[reported]);
     url.searchParams.delete('androidBuild');
+    url.searchParams.delete('androidVersion');
     history.replaceState(null, '', url);
   }
+  showInstalled();
   const banner = document.createElement('aside');
   banner.style.cssText = 'padding:12px;background:#eee5ff;color:#492370;text-align:center;border-radius:16px;margin:10px';
   banner.hidden = true;
@@ -34,17 +52,22 @@ export function installUpdates() {
       if (!res.ok)
         throw Error();
       const { code, version, notes } = await res.json();
-      if (!Number.isSafeInteger(code) || code < 1 || !/^\d+(\.\d+){1,3}$/.test(version))
+      if (!Number.isSafeInteger(code) || code < 1 || !versionPattern.test(version))
         throw Error();
       last = Date.now();
       const installed = Number(localStorage.getItem(key)) || 0;
       document.querySelectorAll('.apkLink small').forEach(s => s.textContent = 'APK · v' + version);
-      panel.replaceChildren(note);
+      if (installed === code && !localStorage.getItem(versionKey)) {
+        remember(code, version);
+        showInstalled();
+      }
+      panel.replaceChildren(installedNote, note);
       banner.hidden = true;
       note.textContent = installed >= code ? 'Tu versión registrada está al día.' : installed ? 'Disponible v' + version + ' · ' + notes : 'Disponible v' + version + '. Si ya la instalaste, confírmalo en este dispositivo.';
       if (installed < code) {
         button(panel, 'Ya instalé la v' + version, () => {
-          localStorage.setItem(key, String(code));
+          remember(code, version);
+          showInstalled();
           window.dispatchEvent(new Event('dos-installed'));
           check();
         });

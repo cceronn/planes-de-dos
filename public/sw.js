@@ -1,4 +1,4 @@
-const shell = 'dos-reader-1';
+const shell = 'dos-reader-1.8.0';
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(shell);
   await c.addAll(['/offline', '/offline.js?reader'].map(url => new Request(url, { cache: 'reload' })));
@@ -24,7 +24,11 @@ self.addEventListener('fetch', event => {
     })());
   }
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const previous = (await caches.keys()).filter(key => key.startsWith('dos-reader-') && key !== shell);
+  await Promise.all(previous.map(key => caches.delete(key)));
+  await self.clients.claim();
+})()));
 self.addEventListener('push', e => {
   const { event, id, sender } = e.data.json();
   const love = sender || 'Tu pareja';
