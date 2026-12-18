@@ -24,8 +24,9 @@ const save = (author, version, patch = {}) => saveMemory(db, 'r', author, {
 }, version === 1, (_, msg) => {
   throw Error(msg);
 });
-assert(await save('Ana', 1));
-assert(await save('Leo', 2));
+assert(await save('Ana', 1, { felt: 'Me sentí bien y me gustó el café', liked: undefined, disliked: undefined, improve: undefined }));
+assert(await save('Leo', 2, { liked: undefined, disliked: undefined, improve: undefined }));
+assert.deepEqual(sql.prepare('SELECT liked, disliked, improve FROM memories').all().map(Object.values), [['', '', ''], ['', '', '']]);
 assert.equal(sql.prepare('SELECT sum((photo IS NOT NULL)+(photo2 IS NOT NULL)+(photo3 IS NOT NULL)) n FROM memories').get().n, 6);
 assert(await save('Ana', 2, { revision: 0, photos: [], felt: 'Feliz' }));
 assert.equal(await save('Ana', 2, { revision: 0 }), false);

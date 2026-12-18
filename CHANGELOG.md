@@ -1,5 +1,11 @@
 # Historial de versiones
 
+## [1.10.0]
+
+- El formulario de recuerdos reúne cómo te sentiste y qué te gustó en una pregunta. Las sugerencias y lo que no te gustó son opcionales para ambos.
+- La campana muestra las citas pendientes de responder. Cada persona puede elegir cuál responder y dejar las demás para después.
+- En celulares y tabletas, el álbum muestra los nombres de las citas y permite desplegar sus fotos. En computadores, muestra las fotos directamente.
+
 ## [1.9.0]
 
 - «Configuración» reúne la cuenta, los avisos del dispositivo, la descarga del APK y la lectura sin conexión.

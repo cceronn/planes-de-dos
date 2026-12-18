@@ -1,4 +1,4 @@
-const shell = 'dos-reader-1.9.0';
+const shell = 'dos-reader-1.10.0';
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(shell);
   await c.addAll(['/offline', '/offline.js?reader'].map(url => new Request(url, { cache: 'reload' })));
@@ -60,7 +60,7 @@ self.addEventListener('push', e => {
       vibrate: [180, 90, 180],
       requireInteraction: true
     }),
-    self.clients.matchAll({ type: 'window' }).then(list => {
+    event === 'complete' ? Promise.resolve() : self.clients.matchAll({ type: 'window' }).then(list => {
       for (const c of list)
         if (c.visibilityState === 'visible')
           c.postMessage({ kind: 'dos-alert', title, body, apk: data.apk });

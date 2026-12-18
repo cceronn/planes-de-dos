@@ -41,16 +41,59 @@ header {
   font-size: .75rem;
   font-variant-numeric: tabular-nums;
 }
-#settingsOpen {
+#headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 8px;
+}
+#headerActions button {
   min-height: 44px;
   color: #512b81;
   background: #f5efff;
   border: 1px solid #d9c8f1;
 }
-#settingsOpen[aria-current] {
+#headerActions button[aria-current] {
   color: white;
   background: var(--violet);
   border-color: var(--violet);
+}
+#notificationsOpen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+#notificationsOpen svg {
+  width: 22px;
+  height: 22px;
+}
+#notificationCount {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -5px;
+  min-width: 20px;
+  padding: 1px 4px;
+  border: 1px solid white;
+  border-radius: 12px;
+  background: #512b81;
+  color: white;
+  font-size: .75rem;
+}
+#notifications p {
+  margin: 0;
+}
+#notificationList {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+#notificationList button {
+  width: 100%;
+  min-height: 44px;
 }
 #settings button.link,
 #modal button.link {
@@ -138,7 +181,7 @@ dialog h2,
 #board .journal-panel,
 body dialog:not(#ourBook),
 .summary article,
-#frames button,
+.album-frame,
 #board .card {
   border: 1px solid var(--edge);
   background: white;
@@ -249,14 +292,26 @@ dialog button.alt {
   margin-bottom: 20px;
 }
 #board #frames button {
+  width: 100%;
+  border: 0;
   padding: 12px 12px 20px;
-  background: white;
+  background: transparent;
   color: var(--ink);
   font: 22px Georgia;
   overflow-wrap: anywhere;
 }
+.album-frame {
+  min-width: 0;
+}
+.frame-preview {
+  height: 100%;
+}
+#frames .frame-toggle,
+.frame-link {
+  display: none;
+}
 #frames img,
-#frames span {
+#frames .frame-placeholder {
   display: grid;
   place-items: center;
   aspect-ratio: 4/3;
@@ -265,6 +320,46 @@ dialog button.alt {
   background: #ece2ff;
   font-size: 60px;
   border-radius: 13px;
+}
+@media (max-width: 1024px) {
+  #frames {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #board #frames .frame-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 48px;
+    padding: 12px 16px;
+    text-align: start;
+  }
+  .frame-toggle::after {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border: solid var(--violet);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .frame-toggle[aria-expanded=true]::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+  .frame-toggle[aria-expanded=false] + .frame-preview,
+  .frame-title {
+    display: none;
+  }
+  .frame-preview {
+    height: auto;
+    max-width: 540px;
+  }
+  .frame-link {
+    display: block;
+    color: var(--violet);
+    font: 600 16px system-ui;
+  }
 }
 #dock {
   position: fixed;
@@ -443,6 +538,7 @@ dialog button.alt {
 #board #frames .giftFrame {
   border: 5px double #ae79cf;
   box-shadow: inset 0 0 0 6px white;
+  padding: 0;
 }
 .giftChoices,
 .giftChoices form {

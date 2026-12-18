@@ -1,6 +1,6 @@
-import { memoryPhoto } from '../recuerdos.js?v=6';
+import { memoryExperience, memoryPhoto } from '../recuerdos.js?v=7';
 import { request } from './request.js';
-export function createMemoryBinder({ refresh, getState, onCompleted, welcome, showWelcome, error }) {
+export function createMemoryBinder({ refresh, onCompleted, error }) {
   return function bindMemoryForm(dialog, path, plan, mine) {
     const form = dialog.querySelector('form');
     if (path === 'complete') {
@@ -10,9 +10,13 @@ export function createMemoryBinder({ refresh, getState, onCompleted, welcome, sh
     const errorMessage = form.querySelector('[data-error]');
     const picker = form.elements.photo, tray = form.querySelector('[data-pics]');
     const pics = Array.from({ length: mine?.photo_count || 0 }, (_, slot) => ({ src: '/api/memory-photo?' + new URLSearchParams({ plan: plan.id, author: mine.author, slot, v: mine.revision }) }));
-    if (mine)
-      for (const key of ['felt', 'liked', 'disliked', 'improve'])
+    const experience = mine && memoryExperience(mine);
+    if (mine) {
+      form.elements.felt.maxLength = Math.max(form.elements.felt.maxLength, experience.length);
+      form.elements.felt.value = experience;
+      for (const key of ['disliked', 'improve'])
         form.elements[key].value = mine[key];
+    }
     function paint() {
       tray.replaceChildren();
       for (const item of pics) {
@@ -59,6 +63,10 @@ export function createMemoryBinder({ refresh, getState, onCompleted, welcome, sh
       try {
         const data = Object.fromEntries(new FormData(form));
         delete data.photo;
+        if (mine && data.felt === experience) {
+          data.felt = mine.felt;
+          data.liked = mine.liked;
+        }
         if (path === 'complete' && !pics.length)
           throw Error('Añade al menos una foto.');
         if (picker)
@@ -86,38 +94,14 @@ export function createMemoryBinder({ refresh, getState, onCompleted, welcome, sh
         if (path === 'complete')
           onCompleted();
         await refresh();
-        dialog.close();
-        if (getState())
-          showWelcome();
+        if (form.isConnected && dialog.open)
+          dialog.close();
       }
       catch (e) {
-        if (dialog.open) {
-          if (e.status === 409 && dialog === welcome && plan) {
-            try {
-              await refresh();
-              const current = getState()?.plans.find(item => item.id === plan.id);
-              if (!current?.done || current.completion_id !== plan.completion_id ||
-                current.memories.some(memory => memory.author === getState().name)) {
-                dialog.close();
-                if (getState())
-                  showWelcome();
-              }
-              else {
-                plan = current;
-                errorMessage.textContent = 'El plan se actualizó. Puedes guardar tu respuesta otra vez.';
-              }
-            }
-            catch (refreshError) {
-              errorMessage.textContent = refreshError.message;
-            }
-          }
-          else {
-            errorMessage.textContent = e.message;
-          }
-        }
-        else {
+        if (dialog.open && form.isConnected)
+          errorMessage.textContent = e.message;
+        else
           error(e);
-        }
       }
       finally {
         if (picker)

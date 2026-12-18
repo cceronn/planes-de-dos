@@ -1,13 +1,13 @@
 const questions = [
-    ['felt', '¿Cómo te sentiste?'],
-    ['liked', '¿Qué te gustó?'],
+    ['felt', '¿Cómo te sentiste y qué te gustó?'],
     ['disliked', '¿Qué no te gustó?'],
-    ['improve', '¿Qué podría mejorar?']
+    ['improve', '¿Qué cambiarías o mejorarías?']
 ];
+export const memoryExperience = memory => [memory.felt, memory.liked].filter(Boolean).join('\n\n');
 export function memoryForm(complete) {
     return `<form>
    ${questions.map(([key, label]) => {
-        const required = complete || key === 'felt';
+        const required = key === 'felt';
         return `<label>${label}${required ? '' : ' (opcional)'}
      <textarea name="${key}" maxlength="2000" rows="2" ${required ? 'required' : ''}></textarea>
     </label>`;
@@ -158,7 +158,8 @@ export function memoryDetails(plan, esc) {
    ${plan.memories.map(memory => `<article>
     <h4>${esc(memory.author)}</h4>
     ${Array.from({ length: memory.photo_count ?? Number(memory.has_photo) }, (_, i) => memoryImage(plan, memory, i)).join('')}
-    <dl>${questions.filter(([key]) => memory[key]).map(([key, label]) => `<div><dt>${label}</dt><dd>${esc(memory[key])}</dd></div>`).join('')}</dl>
+    <dl>${questions.map(([key, label]) => [label, key === 'felt' ? memoryExperience(memory) : memory[key]])
+            .filter(([, value]) => value).map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
    </article>`).join('')}
   </section>`;
 }

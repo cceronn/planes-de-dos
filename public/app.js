@@ -6,10 +6,10 @@ import { setupPush } from './avisos.js?v=8';
 import { editablePlace, mapLink, registeredName } from './lugares.js';
 import { createPlanMap, setupLocationPicker, setupPhotos } from './cuaderno.js?v=atlas4';
 import { createAgenda, showDrivingDistance } from './citas.js';
-import { memoryForm, memoryDetails, memoryImage } from './recuerdos.js?v=6';
+import { memoryForm, memoryDetails, memoryImage } from './recuerdos.js?v=7';
 import { install, chronological } from './libro.js?v=9';
 import { request } from './core/request.js';
-import { createMemoryBinder } from './core/memory-form.js';
+import { createMemoryBinder } from './core/memory-form.js?v=2';
 import { norm, vector } from './core/similarity.js';
 import { stats } from './together.mjs';
 import { startClock } from './home-clock.js';
@@ -86,7 +86,7 @@ async function refresh() {
         $('auth').hidden = true;
         $('board').hidden = false;
         showSignals(state);
-        $('settingsOpen').hidden = false;
+        headerActions.hidden = false;
         $('error').textContent = '';
         photos.sync();
         render();
@@ -115,10 +115,9 @@ async function refresh() {
             syncClock();
             syncStatus();
             document.querySelectorAll('dialog[open]').forEach(d => d.close());
-            welcome.close();
             $('auth').hidden = false;
             $('board').hidden = true;
-            $('settingsOpen').hidden = true;
+            headerActions.hidden = true;
             $('accountStatus').textContent = '';
             photos.sync();
         }
@@ -127,35 +126,21 @@ async function refresh() {
     }
 }
 function showWelcome() {
-    if (welcome.open || modal.open)
+    if (state.giftSeen || welcome.open || modal.open)
         return;
-    const pendingMemory = state.plans.find(plan => plan.done && plan.completion_id &&
-        !plan.memories.some(memory => memory.author === state.name));
-    if (!state.giftSeen) {
-        welcome.innerHTML = `
+    welcome.innerHTML = `
    <img class="gift-photo" src="/api/gallery/01" alt="Una foto de nosotros">
    <h2 id="welcomeTitle">Para ti ♡</h2>
    <p>Amor, te dije que lo iba a hacer. Me demoré, pero lo hice. Quiero que tengamos nuestro rinconcito para guardar las cosas que queremos hacer juntos, sin tener que anotarlas a mano. Te quiero mucho.</p>
    <form><fieldset><legend>¿Me quieres?</legend><div class="actions">
     <button>Sí</button><button class="alt">Sí</button>
    </div></fieldset><p role="alert" data-error></p></form>`;
-        bindMemoryForm(welcome, 'gift-seen');
-    }
-    else if (pendingMemory) {
-        welcome.innerHTML = `
-   <h2 id="welcomeTitle">Cuéntame cómo te sentiste</h2>
-   <p>Ya hicimos <strong>${esc(pendingMemory.title)}</strong>. Guarda tu recuerdo de ese día.</p>
-   ${memoryForm(false)}`;
-        bindMemoryForm(welcome, 'memory', pendingMemory);
-    }
-    else {
-        return;
-    }
+    bindMemoryForm(welcome, 'gift-seen');
     welcome.showModal();
 }
-const bindMemoryForm = createMemoryBinder({ refresh, getState: () => state, onCompleted: () => {
+const bindMemoryForm = createMemoryBinder({ refresh, onCompleted: () => {
         completed = true;
-    }, welcome, showWelcome, error });
+    }, error });
 function albumCover(plan) {
     const cover = completed && plan.memories.find(memory => memory.has_photo);
     return cover ? memoryImage(plan, cover) : '';
@@ -273,12 +258,16 @@ modal.addEventListener('close', () => {
         routeRequest?.abort();
         picker?.destroy();
         picker = null;
-        if (state)
+        if (state) {
             showWelcome();
+            if (page === 'notificaciones' && document.activeElement === document.body)
+                $('boardTitle').focus({ preventScroll: true });
+        }
     }
 });
 function detail(plan) {
     const pinned = Number.isFinite(plan.lat) && Number.isFinite(plan.lon);
+    const mine = plan.memories.find(memory => memory.author === state.name);
     show(plan.title, `
   ${plan.surprise ? '<strong>🎁 Cita sorpresa</strong>' + letterBlock(plan) : ''}
   ${plan.done && plan.destiny ? '<strong>El destino nos trajo aquí 🎡</strong>' : ''}
@@ -296,17 +285,15 @@ function detail(plan) {
    </div>
    <p class="route-distance" id="distance" role="status"></p>
   </section>
-  ${plan.done ? '<button id="review">Editar mi reseña y fotos</button>' + memoryDetails(plan, esc) : ''}
+  ${plan.done && plan.completion_id ? '<button id="review">' + (mine ? 'Editar mi recuerdo y fotos' : 'Añadir mi recuerdo') + '</button>' : ''}
+  ${plan.done ? memoryDetails(plan, esc) : ''}
   <div class="actions">
    <button id="toggle">${plan.done ? 'Volver a pendientes' : 'Marcar como realizado'}</button>
    <button class="alt" id="edit">Editar</button>
    <button class="link" id="del">Eliminar</button>
   </div>`);
-    if (plan.done)
-        $('review').onclick = () => {
-            show('Mi recuerdo', '<p>' + esc(plan.title) + '</p>' + memoryForm(false));
-            bindMemoryForm(modal, 'memory', plan, plan.memories.find(m => m.author === state.name));
-        };
+    if ($('review'))
+        $('review').onclick = () => reviewMemory(plan, mine);
     if (pinned) {
         $('viewPin').onclick = () => {
             modal.close();
@@ -336,6 +323,10 @@ function detail(plan) {
         if (confirm('¿Eliminar «' + plan.title + '» del cuaderno de ambos?'))
             action('delete', plan);
     };
+}
+function reviewMemory(plan, mine) {
+    show('Mi recuerdo', '<p>' + esc(plan.title) + '</p>' + memoryForm(false));
+    bindMemoryForm(modal, 'memory', plan, mine);
 }
 async function action(path, data) {
     const controls = Array.from($('content').querySelectorAll('button'));
@@ -454,14 +445,17 @@ const board = $('board'), layout = board.querySelector('.board-layout');
 const listPanel = $('list').closest('section'), mapPanel = board.querySelector('.map-panel');
 const nextPanel = board.querySelector('.next-plan'), gallery = $('boardPhotos');
 const settings = $('settings'), settingsOpen = $('settingsOpen');
+const headerActions = $('headerActions'), notificationsOpen = $('notificationsOpen');
+const notificationCount = $('notificationCount'), notifications = $('notifications');
 const titles = {
     inicio: 'Nuestro rincón',
     mapa: 'Nuestro mapa',
     planes: 'Nuestros planes',
     album: 'Nuestro álbum',
+    notificaciones: 'Notificaciones',
     configuracion: 'Configuración'
 };
-let page = 'inicio', lastAlbum = '';
+let page = 'inicio', lastAlbum = '', lastNotifications = '';
 const home = document.createElement('section'), album = document.createElement('section');
 home.className = 'summary';
 home.innerHTML = '<section class="story"><div class="portrait"><img id="ourPortrait" alt="Nosotros"><i aria-hidden="true">♥</i></div><div>Desde el 16 de julio de 2026<h2 id="elapsed"></h2></div><div id="timer"></div><p hidden id="special"></p></section><div class="numbers"><div><strong id="allPlans"></strong>Total de planes</div><div><strong id="progressPlans"></strong>Realizado</div><button id="todoCount"><strong></strong>Pendientes</button><button id="madeCount"><strong></strong>Realizados</button></div><div id="authors"></div><article><small>UN MOMENTO PARA LOS DOS</small><p id="daily"></p><span aria-hidden="true">♡</span></article>';
@@ -471,7 +465,11 @@ $('bookOpen').textContent = 'Abrir libro y descargar PDF';
 $('bookOpen').hidden = false;
 album.firstChild.append($('bookOpen'));
 $('add').hidden = true;
-layout.replaceChildren(gallery, home, mapPanel, nextPanel, listPanel, album, settings);
+layout.replaceChildren(gallery, home, mapPanel, nextPanel, listPanel, album, notifications, settings);
+notificationsOpen.onclick = () => {
+    navigate('notificaciones');
+    $('boardTitle').focus({ preventScroll: true });
+};
 settingsOpen.onclick = () => {
     navigate('configuracion');
     $('boardTitle').focus({ preventScroll: true });
@@ -501,6 +499,66 @@ const destiny = setupDestiny({
     getState: () => state,
     visible: () => !!state && page === 'planes' && !completed && !modal.open && !welcome.open
 });
+function renderNotifications(done) {
+    const pending = done.filter(plan => plan.completion_id &&
+        plan.memories.some(memory => memory.author !== state.name) &&
+        !plan.memories.some(memory => memory.author === state.name));
+    notificationCount.hidden = !pending.length;
+    notificationCount.textContent = pending.length;
+    notificationsOpen.setAttribute('aria-label', pending.length
+        ? `Notificaciones (${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'})`
+        : 'Notificaciones');
+    if (notifications.hidden)
+        return;
+    const list = $('notificationList');
+    const items = pending.map(plan => `<li><button type="button" class="card" data-memory="${esc(plan.id)}">${esc(plan.title)}</button></li>`).join('');
+    if (lastNotifications !== items) {
+        lastNotifications = items;
+        list.innerHTML = items;
+    }
+    list.hidden = !pending.length;
+    $('notificationHint').textContent = pending.length
+        ? 'Elige una cita para añadir tu recuerdo cuando quieras.'
+        : 'No tienes citas pendientes por responder.';
+}
+$('notificationList').onclick = event => {
+    const id = event.target.closest('[data-memory]')?.dataset.memory;
+    if (id)
+        reviewMemory(state.plans.find(plan => plan.id === id));
+};
+const frames = $('frames');
+frames.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button)
+        return;
+    const frame = button.closest('[data-id]');
+    if (button.classList.contains('frame-toggle'))
+        button.setAttribute('aria-expanded', button.getAttribute('aria-expanded') === 'false');
+    else
+        detail(state.plans.find(plan => plan.id === frame.dataset.id));
+};
+function renderAlbum(done) {
+    if (album.hidden)
+        return;
+    const signature = JSON.stringify(done);
+    if (signature === lastAlbum)
+        return;
+    lastAlbum = signature;
+    const expanded = new Set([...frames.querySelectorAll('[aria-expanded=true]')].map(button => button.parentElement.dataset.id));
+    frames.innerHTML = done.map(plan => {
+        const id = esc(plan.id), title = esc(plan.title);
+        const photo = plan.memories.find(memory => memory.has_photo);
+        return `<article class="album-frame${plan.surprise ? ' giftFrame' : ''}" data-id="${id}">
+          <button type="button" class="frame-toggle" aria-controls="frame-${id}" aria-expanded="${expanded.has(plan.id)}">${title}</button>
+          <button type="button" id="frame-${id}" class="frame-preview" aria-label="Ver recuerdo de ${title}">
+            ${photo ? memoryImage(plan, photo) : '<span class="frame-placeholder" aria-hidden="true">♡</span>'}
+            ${plan.surprise ? '<small>🎁 Cita sorpresa</small>' : ''}
+            ${plan.destiny ? '<small>El destino nos trajo aquí 🎡</small>' : ''}
+            <span class="frame-title">${title}</span><span class="frame-link">Ver recuerdo</span>
+          </button>
+        </article>`;
+    }).join('') || '<p>Aquí aparecerán los recuerdos de sus citas realizadas.</p>';
+}
 function updatePages() {
     syncClock();
     destiny(page === "planes" && !completed);
@@ -511,12 +569,15 @@ function updatePages() {
     mapPanel.hidden = page !== 'mapa';
     nextPanel.hidden = listPanel.hidden = page !== 'planes';
     album.hidden = page !== 'album';
+    notifications.hidden = page !== 'notificaciones';
     settings.hidden = page !== 'configuracion';
     $('accountName').textContent = state.name;
-    if (settings.hidden)
-        settingsOpen.removeAttribute('aria-current');
-    else
-        settingsOpen.setAttribute('aria-current', 'page');
+    for (const [panel, button] of [[settings, settingsOpen], [notifications, notificationsOpen]]) {
+        if (panel.hidden)
+            button.removeAttribute('aria-current');
+        else
+            button.setAttribute('aria-current', 'page');
+    }
     for (const b of dock.children) {
         if (b.dataset.key === page)
             b.setAttribute('aria-current', 'page');
@@ -524,22 +585,14 @@ function updatePages() {
             b.removeAttribute('aria-current');
     }
     const done = state.plans.filter(p => p.done).sort(chronological);
+    renderNotifications(done);
+    renderAlbum(done);
     $('todoCount').firstChild.textContent = state.plans.length - done.length;
     $('madeCount').firstChild.textContent = done.length;
     const figures = stats(state.plans, state.members);
     $('allPlans').textContent = figures.total;
     $('progressPlans').textContent = figures.percent + ' %';
     $('authors').innerHTML = figures.authors.map(([name, n]) => '<div><b>' + esc(name) + '</b>' + n + (n === 1 ? ' plan propuesto' : ' planes propuestos') + '</div>').join('');
-    const signature = page === 'album' ? JSON.stringify(done) : '';
-    if (signature && signature !== lastAlbum) {
-        lastAlbum = signature;
-        $('frames').innerHTML = done.map(p => {
-            const photo = p.memories?.find(m => m.has_photo);
-            return '<button ' + (p.surprise ? 'class="giftFrame"' : '') + ' data-id="' + esc(p.id) + '">' + (photo ? memoryImage(p, photo) : '<span>♡</span>') + (p.surprise ? '<small>🎁 Cita sorpresa</small>' : '') + (p.destiny ? '<small>El destino nos trajo aquí 🎡</small>' : '') + esc(p.title) + '</button>';
-        }).join('') || '<p>Aquí aparecerán los recuerdos de sus citas realizadas.</p>';
-        for (const b of $('frames').querySelectorAll('button'))
-            b.onclick = () => detail(state.plans.find(p => String(p.id) === b.dataset.id));
-    }
 }
 function navigate(key, record = true) {
     if (record && key !== page)

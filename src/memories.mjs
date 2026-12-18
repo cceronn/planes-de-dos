@@ -1,8 +1,10 @@
 export async function saveMemory(db, room, name, body, complete, fail, info = {}) {
     const fields = ['felt', 'liked', 'disliked', 'improve'].map(key => {
         const value = body[key] ?? '';
-        if (typeof value !== 'string' || value.length > 2000) {
-            fail(400, 'Cada respuesta admite hasta 2000 caracteres.');
+        // A merged answer can include both legacy 2000-character fields and their separator.
+        const limit = key === 'felt' && !body.liked ? 4002 : 2000;
+        if (typeof value !== 'string' || value.length > limit) {
+            fail(400, `La respuesta admite hasta ${limit} caracteres.`);
         }
         return value.trim();
     });
@@ -14,10 +16,7 @@ export async function saveMemory(db, room, name, body, complete, fail, info = {}
     if (!Number.isSafeInteger(revision) || revision < -1)
         fail(400, 'Versión inválida.');
     if (!fields[0])
-        fail(400, 'Escribe cómo te sentiste.');
-    if (complete && fields.slice(1).some(value => !value)) {
-        fail(400, 'Completa las cuatro respuestas para guardar el recuerdo.');
-    }
+        fail(400, 'Escribe cómo te sentiste y qué te gustó.');
     if (complete && !photo)
         fail(400, 'Sube una foto para guardar el recuerdo.');
     if (photos.reduce((n, p) => n + (p?.length || 0), 0) > 1930000)

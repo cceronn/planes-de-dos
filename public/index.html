@@ -1,6 +1,14 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="theme-color" content="#512b81"><title>Lo que nos queda por vivir</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css?v=violeta8">
-<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/cuaderno.css?v=violeta9"><link rel="stylesheet" href="/violeta.css?v=violeta9"><link rel="stylesheet" href="/destino.css?v=violeta8"><link rel="stylesheet" href="/atlas.css?v=violeta8"><header><div><b><span aria-hidden="true">♥</span> Planes de dos</b><small class="app-version" data-app-version>Versión 1.9.0</small></div><button hidden type="button" class="alt" id="settingsOpen" aria-controls="settings">Configuración</button></header><main>
+<link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/cuaderno.css?v=violeta9"><link rel="stylesheet" href="/violeta.css?v=violeta10"><link rel="stylesheet" href="/destino.css?v=violeta8"><link rel="stylesheet" href="/atlas.css?v=violeta8"><header><div><b><span aria-hidden="true">♥</span> Planes de dos</b><small class="app-version" data-app-version>Versión 1.10.0</small></div>
+  <div id="headerActions" hidden>
+    <button type="button" class="alt" id="notificationsOpen" aria-label="Notificaciones" aria-controls="notifications">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+      <span id="notificationCount" aria-hidden="true" hidden></span>
+    </button>
+    <button type="button" class="alt" id="settingsOpen" aria-controls="settings">Configuración</button>
+  </div>
+</header><main>
 <section class="hero"><h1>Por hacer juntos.</h1><p>Un lugar para guardar las ideas de los dos y elegir su próxima salida.</p></section>
 <div class="login-layout"><section id="auth" class="box auth"><span class="login-mark" aria-hidden="true">♥</span><p class="intro">Lo que nos queda por vivir</p><h2 id="authTitle">Iniciar sesión</h2><form id="authForm"><label>Usuario<input id="username" autocapitalize="none" required autocomplete="username"></label><label>Contraseña<input id="pass" type="password" required autocomplete="current-password"></label><label hidden id="codeLabel">Código privado de activación<input id="code" type="password" autocomplete="off"></label><button hidden type="button" class="link" id="forgot">¿Olvidaste tu contraseña?</button><div class="actions"><button id="enter">Entrar</button><button type="button" class="link" id="switchAuth">Activar mi cuenta</button></div></form><a class="apkLink" href="/descargas/PlanesDeDos.apk" download="PlanesDeDos.apk">
 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
@@ -86,10 +94,13 @@
       </section>
     </section>
   </div>
+</section><section id="notifications" hidden aria-labelledby="boardTitle" class="journal-panel">
+  <p id="notificationHint"></p>
+  <ul id="notificationList"></ul>
 </section><p role="alert" class="msg" id="error"></p></main>
 <dialog id="welcome" aria-labelledby="welcomeTitle"></dialog>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="bar"><h2 id="modalTitle"></h2><button class="alt" id="close" aria-label="Cerrar">✕</button></div><section id="content"></section><p role="alert" class="msg" id="modalError"></p></dialog>
 
 
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="/app.js?v=1.9.0"></script></html>
+<script type="module" src="/app.js?v=1.10.0"></script></html>
