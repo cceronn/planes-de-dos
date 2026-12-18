@@ -14,6 +14,7 @@ function openMap(element, onTileError) {
     const map = L.map(element, { scrollWheelZoom: false }).setView(region, 9);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
+        referrerPolicy: 'strict-origin',
         className: 'rose-tiles',
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).on('tileerror', onTileError).addTo(map);
