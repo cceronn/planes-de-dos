@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## [1.11.3]
+
+- La migración de fotos reintenta consultas de D1 interrumpidas mediante actualizaciones condicionadas.
+
 ## [1.11.2]
 
 - La migración de fotos reintenta las transferencias a R2 cuando se interrumpe la conexión.

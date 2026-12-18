@@ -40,7 +40,22 @@ async function transfer(params, destination) {
   }
 }
 async function query(sql) {
-  const output = await run(['d1', 'execute', 'DB', target, '--json', '--command', sql]);
+  // All queries here are SELECTs or guarded updates from legacy data to a
+  // unique reference. Repeating an update after a lost response cannot
+  // overwrite a newer revision or apply the update twice.
+  let output;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      output = await run(['d1', 'execute', 'DB', target, '--json', '--command', sql]);
+      break;
+    }
+    catch {
+      if (attempt === 4)
+        throw Error('D1 no respondió tras cinco intentos. Revisa la conexión y vuelve a ejecutar el conteo.');
+      console.warn(`D1 interrumpido. Reintento ${attempt + 1} de 4.`);
+      await new Promise(resolve => setTimeout(resolve, 2000 * 2 ** attempt));
+    }
+  }
   const result = JSON.parse(output);
   if (!result[0]?.success)
     throw Error('La consulta no terminó correctamente.');
